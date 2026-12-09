@@ -1,15 +1,49 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { addItem } from '../ticketsStore.js'
 
-const notice = ref('')
+const router = useRouter()
+const title = ref('')
+const materialId = ref('')
+const description = ref('')
+const errors = ref({})
 const titleInput = ref(null)
 
 onMounted(() => {
   titleInput.value?.focus()
 })
 
-function showNotice(text) {
-  notice.value = text
+function submitForm() {
+  const trimmedTitle = title.value.trim()
+  const nextErrors = {}
+
+  if (trimmedTitle.length < 5 || trimmedTitle.length > 80) {
+    nextErrors.title = 'Введите заголовок длиной от 5 до 80 символов.'
+  }
+
+  if (!Number.isInteger(materialId.value) || materialId.value <= 0) {
+    nextErrors.materialId = 'Введите целый номер материала больше нуля.'
+  }
+
+  if (description.value.length < 10 || description.value.length > 500) {
+    nextErrors.description = 'Введите описание длиной от 10 до 500 символов.'
+  }
+
+  errors.value = nextErrors
+  if (Object.keys(nextErrors).length > 0) return
+
+  addItem({
+    title: trimmedTitle,
+    materialId: materialId.value,
+    description: description.value,
+  })
+
+  title.value = ''
+  materialId.value = ''
+  description.value = ''
+  errors.value = {}
+  router.push('/')
 }
 </script>
 
@@ -17,26 +51,51 @@ function showNotice(text) {
   <main class="main">
     <section class="form-section">
       <h1>Создать заявку</h1>
-      <p class="hint">Макет формы, проверка и сохранение появятся в следующих работах.</p>
+      <p class="hint">Заявки добавляются в память браузера и сбрасываются после перезагрузки страницы.</p>
 
-      <form @submit.prevent="showNotice('Это макет, заявка не сохранена. Сохранение в ЛР5.')">
+      <form @submit.prevent="submitForm">
         <div class="field">
           <label for="title">Заголовок, 5–80 символов</label>
-          <input id="title" ref="titleInput" name="title" type="text" autofocus>
+          <input
+            id="title"
+            v-model="title"
+            ref="titleInput"
+            name="title"
+            type="text"
+            autofocus
+            :aria-invalid="Boolean(errors.title)"
+            :aria-describedby="errors.title ? 'title-error' : undefined"
+          >
+          <p v-if="errors.title" id="title-error" class="field-error" role="alert">{{ errors.title }}</p>
         </div>
 
         <div class="field">
           <label for="materialId">Номер материала</label>
-          <input id="materialId" name="materialId" type="number">
+          <input
+            id="materialId"
+            v-model.number="materialId"
+            name="materialId"
+            type="number"
+            :aria-invalid="Boolean(errors.materialId)"
+            :aria-describedby="errors.materialId ? 'materialId-error' : undefined"
+          >
+          <p v-if="errors.materialId" id="materialId-error" class="field-error" role="alert">{{ errors.materialId }}</p>
         </div>
 
         <div class="field">
           <label for="description">Описание, 10–500 символов</label>
-          <textarea id="description" name="description" rows="5"></textarea>
+          <textarea
+            id="description"
+            v-model="description"
+            name="description"
+            rows="5"
+            :aria-invalid="Boolean(errors.description)"
+            :aria-describedby="errors.description ? 'description-error' : undefined"
+          ></textarea>
+          <p v-if="errors.description" id="description-error" class="field-error" role="alert">{{ errors.description }}</p>
         </div>
 
         <button type="submit" class="primary">Создать</button>
-        <p v-if="notice" class="notice" role="status">{{ notice }}</p>
       </form>
     </section>
   </main>
@@ -123,14 +182,10 @@ button:focus-visible {
   background: #2c4d7a;
 }
 
-.notice {
-  padding: 10px 12px;
-  margin: 16px 0 0;
+.field-error {
+  margin: 6px 0 0;
   font-size: 14px;
-  color: #1f4f8b;
-  background: #e9f1fb;
-  border: 1px solid #b9d2ef;
-  border-radius: 4px;
+  color: #a12622;
 }
 
 @media (max-width: 600px) {
