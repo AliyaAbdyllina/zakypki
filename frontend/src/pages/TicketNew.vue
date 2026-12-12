@@ -1,20 +1,25 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { addItem } from '../ticketsStore.js'
+import { createTicket } from '../api/tickets.js'
+import { items, replaceItems } from '../ticketsStore.js'
 
 const router = useRouter()
 const title = ref('')
 const materialId = ref('')
 const description = ref('')
 const errors = ref({})
+const submitError = ref('')
+const isSubmitting = ref(false)
 const titleInput = ref(null)
 
 onMounted(() => {
   titleInput.value?.focus()
 })
 
-function submitForm() {
+async function submitForm() {
+  if (isSubmitting.value) return
+
   const trimmedTitle = title.value.trim()
   const nextErrors = {}
 
@@ -31,19 +36,26 @@ function submitForm() {
   }
 
   errors.value = nextErrors
+  submitError.value = ''
   if (Object.keys(nextErrors).length > 0) return
 
-  addItem({
-    title: trimmedTitle,
-    materialId: materialId.value,
-    description: description.value,
-  })
+  isSubmitting.value = true
+  try {
+    const createdTicket = await createTicket({
+      title: trimmedTitle,
+      materialId: materialId.value,
+      description: description.value,
+    })
 
-  title.value = ''
-  materialId.value = ''
-  description.value = ''
-  errors.value = {}
-  router.push('/')
+    replaceItems([...items.value, createdTicket])
+    await router.push('/')
+  } catch (error) {
+    submitError.value = error?.kind === 'http'
+      ? error.message
+      : 'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -51,9 +63,10 @@ function submitForm() {
   <main class="main">
     <section class="form-section">
       <h1>Создать заявку</h1>
-      <p class="hint">Заявки добавляются в память браузера и сбрасываются после перезагрузки страницы.</p>
+      <p class="hint">Данные заявки отправляются через API.</p>
 
       <form @submit.prevent="submitForm">
+        <p v-if="submitError" class="field-error" role="alert">{{ submitError }}</p>
         <div class="field">
           <label for="title">Заголовок, 5–80 символов</label>
           <input
@@ -95,7 +108,9 @@ function submitForm() {
           <p v-if="errors.description" id="description-error" class="field-error" role="alert">{{ errors.description }}</p>
         </div>
 
-        <button type="submit" class="primary">Создать</button>
+        <button type="submit" class="primary" :disabled="isSubmitting">
+          {{ isSubmitting ? 'Создаём…' : 'Создать' }}
+        </button>
       </form>
     </section>
   </main>

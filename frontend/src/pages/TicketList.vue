@@ -1,6 +1,31 @@
 <script setup>
+import { onMounted, ref } from 'vue'
 import TicketTable from '../components/TicketTable.vue'
-import { items } from '../ticketsStore.js'
+import { getTickets } from '../api/tickets.js'
+import { items, replaceItems } from '../ticketsStore.js'
+
+const state = ref('loading')
+const errorMessage = ref('')
+
+async function loadTickets() {
+  state.value = 'loading'
+  errorMessage.value = ''
+
+  try {
+    const tickets = await getTickets()
+    if (!Array.isArray(tickets)) {
+      throw new Error('Сервер вернул данные списка в неверном формате.')
+    }
+
+    replaceItems(tickets)
+    state.value = tickets.length === 0 ? 'empty' : 'data'
+  } catch (error) {
+    errorMessage.value = error?.message || 'Не удалось загрузить список заявок.'
+    state.value = 'error'
+  }
+}
+
+onMounted(loadTickets)
 </script>
 
 <template>
@@ -8,7 +33,10 @@ import { items } from '../ticketsStore.js'
     <section>
       <h1>Список заявок</h1>
       <p class="hint">Демонстрационные записи. Названия материалов и исполнителей появятся позже, пока показаны их номера.</p>
-      <TicketTable :items="items" />
+      <p v-if="state === 'loading'" role="status">Загрузка…</p>
+      <p v-else-if="state === 'empty'">Записей пока нет</p>
+      <TicketTable v-else-if="state === 'data'" :items="items" />
+      <p v-else-if="state === 'error'" role="alert">Не удалось загрузить заявки: {{ errorMessage }}</p>
     </section>
   </main>
 </template>
