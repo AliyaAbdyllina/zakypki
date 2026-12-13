@@ -147,6 +147,29 @@ Mock имитирует ответы API в памяти браузера. Backe
 
 ---
 
+## Лабораторная работа №7 — Каркас Web API
+
+В рамках седьмой лабораторной работы создан каркас ASP.NET Core Web API на .NET 10. В режиме Development доступны Swagger UI и служебные адреса `GET /health` и `GET /info`. Сервис-заготовка `TicketService` зарегистрирован через DI как Singleton.
+
+`/health` проверяет только доступность процесса (liveness) и не означает, что создание заявок работает. Сейчас mock-заявки frontend хранятся в памяти браузера: добавленные пользователем заявки исчезают после обновления страницы, а исходные демонстрационные заявки загружаются заново. Реализация создания заявок на стороне backend запланирована на ЛР8.
+
+### Запуск backend
+
+```bash
+cd backend
+dotnet restore
+dotnet run --launch-profile http
+```
+
+- API: [http://localhost:5000](http://localhost:5000)
+- Swagger UI: [http://localhost:5000/swagger](http://localhost:5000/swagger)
+- Проверка доступности процесса: [http://localhost:5000/health](http://localhost:5000/health)
+- Информация о приложении: [http://localhost:5000/info](http://localhost:5000/info)
+
+**Отчёт:** [ЛР7](docs/reports/lab-07.md)
+
+---
+
 ## Запуск клиента
 
 Для запуска клиентской части необходим Node.js версии LTS.
