@@ -1,6 +1,17 @@
-@backend_HostAddress = http://localhost:5045
+@backend_HostAddress = http://localhost:5000
 
-GET {{backend_HostAddress}}/weatherforecast/
+GET {{backend_HostAddress}}/health
+Accept: text/plain
+
+###
+
+GET {{backend_HostAddress}}/info
 Accept: application/json
+
+###
+
+GET {{backend_HostAddress}}/api/purchase-requests
+Accept: application/json
+X-User-Id: 1
 
 ###
