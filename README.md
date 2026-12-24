@@ -15,6 +15,8 @@
 - **Backend:** ASP.NET Core
 - **База данных:** PostgreSQL
 
+Разделы ЛР1–ЛР9 фиксируют результаты соответствующих этапов. Текущее хранение данных через EF Core описано в разделе ЛР10; frontend пока использует mock ЛР6.
+
 ---
 
 ## Лабораторная работа №1 — Требования к системе
@@ -230,6 +232,71 @@ if ($LASTEXITCODE -ne 0) { throw 'Проверка SQL завершилась о
 Фактическая повторная проверка выполнена на PostgreSQL 17.12 в новой базе `zakypki_lr09_test_20261224_738b724f` отдельного временного экземпляра на `127.0.0.1:55439`: оба запуска успешны, по 99 проверок. Во всех четырёх статусах по одной заявке. PostgreSQL пока не подключён к backend; Entity Framework и ЛР10 не добавлялись.
 
 **Отчёт:** [ЛР9](docs/reports/lab-09.md)
+
+---
+
+## Лабораторная работа №10 — EF Core и PostgreSQL
+
+Backend переведён с хранения в памяти на EF Core. `AppDbContext` описывает пять таблиц исправленной ЛР9, их типы, ограничения и связи. Пользователи, материалы и заявки читаются из PostgreSQL. POST и оба PATCH сохраняют изменения через `SaveChangesAsync`; после перезапуска API данные остаются в БД.
+
+Используются .NET 10, EF Core Design 10.0.16, Npgsql EF Core 10.0.4 и локальный `dotnet-ef` 10.0.16 из `dotnet-tools.json`. Для SQL-проверок нужен Python 3 и клиент `psql` PostgreSQL. PostgreSQL должен быть запущен.
+
+Из корня репозитория восстановите инструменты и зависимости:
+
+```powershell
+dotnet tool restore
+dotnet restore backend/backend.csproj
+dotnet build backend/backend.csproj
+dotnet ef --version
+```
+
+Подключение читается из `ConnectionStrings:Default` в user-secrets либо из переменной окружения `ConnectionStrings__Default`. В репозитории находится только пустое значение ключа. Для локальной настройки user-secrets в PowerShell:
+
+```powershell
+$pgPassword = Read-Host 'Пароль PostgreSQL для postgres' -AsSecureString
+$pgPasswordText = [System.Net.NetworkCredential]::new('', $pgPassword).Password
+$pgConnection = 'Host=127.0.0.1;Port=5432;Database=zakypki_lr10;Username=postgres;Password="' + $pgPasswordText.Replace('"', '""') + '"'
+@{ 'ConnectionStrings:Default' = $pgConnection } | ConvertTo-Json | dotnet user-secrets set --project backend
+Remove-Variable pgPassword,pgPasswordText,pgConnection
+```
+
+Значение пароля вводится скрыто, не записывается в текст команды и хранится вне репозитория. При другой учётной записи PostgreSQL укажите её имя в `Username`.
+
+Создайте отдельную базу ЛР10 и примените включённую в проект миграцию `InitialCreate`:
+
+```powershell
+python -B scripts/lab10_db.py --create
+dotnet ef database update --project backend -- --environment Development
+dotnet ef migrations has-pending-model-changes --project backend -- --environment Development
+```
+
+Скрипт создания работает только с `zakypki_lr10`; он не удаляет базы и не очищает таблицы. В новой базе миграция создаёт таблицы и заполняет справочники и демонстрационные данные ЛР9. Старт identity установлен после seed ID. Отдельная последовательность номеров начинается с 5 и обеспечивает уникальные номера при параллельных POST и после рестарта. Конфликт ограничения `purchase_requests_number_key` возвращает HTTP 409.
+
+Сразу после первой миграции, пока в базе только начальные демонстрационные записи, можно повторить 99 проверок ограничений ЛР9:
+
+```powershell
+python -B scripts/lab10_db.py --checks
+```
+
+Запуск API на порту 5000:
+
+```powershell
+dotnet run --project backend --launch-profile http
+```
+
+Swagger UI: `http://localhost:5000/swagger`. Сохранены пять маршрутов `/api/purchase-requests`, учебный заголовок `X-User-Id`, DTO и правила статусов ЛР8. Аутентификация ЛР11 и DELETE не добавлялись; frontend продолжает использовать mock.
+
+Для полной проверки остановите API, освободив порт 5000, и выполните:
+
+```powershell
+python -X utf8 -B scripts/verify_lab10.py
+```
+
+Скрипт сам запускает и останавливает свои процессы API. Он проверяет 15 сценариев коллекции ЛР8, валидацию, 20 параллельных POST, ответ 409 при контролируемом конфликте номера, полный рестарт API с отдельным SELECT и безопасный 500 при недоступном подключении в отдельном проверочном процессе. Созданные учебные заявки остаются в `zakypki_lr10`; существующие записи не удаляются. Строки подключения и пароли не печатаются.
+
+SQL-файлы ЛР9 сохранены для отдельной работы. В базе ЛР10 структура создаётся и изменяется только миграциями EF Core; `schema.sql` и `seed.sql` к ней не применяются.
+
+**Отчёт:** [ЛР10](docs/reports/lab-10.md)
 
 ---
 

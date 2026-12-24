@@ -11,6 +11,9 @@ public sealed class PurchaseRequest
     public required int CreatedByUserId { get; init; }
     public int? AssigneeUserId { get; set; }
     public required DateTimeOffset CreatedAt { get; init; }
+    public Material Material { get; set; } = null!;
+    public User CreatedBy { get; set; } = null!;
+    public User? Assignee { get; set; }
 }
 
 public static class PurchaseRequestStatuses

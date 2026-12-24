@@ -1,181 +1,131 @@
+using System.Linq.Expressions;
 using backend.Data;
 using backend.Dtos;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace backend.Services;
 
-public class TicketService : ITicketService
+public sealed class TicketService(AppDbContext db) : ITicketService
 {
-    private readonly object _sync = new();
-    private readonly List<PurchaseRequest> _items = [];
-    private int _nextId = 1;
-    private int _nextNumber = 1;
-
-    public IReadOnlyList<PurchaseRequestResponse> GetAll(User actor)
+    private static readonly Expression<Func<PurchaseRequest, PurchaseRequestResponse>> ResponseProjection = item => new PurchaseRequestResponse
     {
-        lock (_sync)
-        {
-            var requests = actor.Role == UserRoles.PurchasingSpecialist
-                ? _items.Where(item => item.AssigneeUserId == actor.Id)
-                : _items;
+        Id = item.Id, Number = item.Number, Title = item.Title,
+        MaterialId = item.MaterialId, MaterialName = item.Material.Name,
+        Description = item.Description, Status = item.Status,
+        CreatedByUserId = item.CreatedByUserId, AssigneeUserId = item.AssigneeUserId,
+        AssigneeFullName = item.Assignee == null ? null : item.Assignee.FullName,
+        CreatedAt = item.CreatedAt,
+    };
 
-            return requests.Select(ToResponse).ToArray();
-        }
+    public Task<User?> GetActorAsync(int userId, CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+    public async Task<IReadOnlyList<PurchaseRequestResponse>> GetAllAsync(User actor, CancellationToken cancellationToken)
+    {
+        var requests = db.PurchaseRequests.AsNoTracking();
+        if (actor.Role == UserRoles.PurchasingSpecialist)
+            requests = requests.Where(item => item.AssigneeUserId == actor.Id);
+
+        return await requests.OrderBy(item => item.Id).Select(ResponseProjection).ToArrayAsync(cancellationToken);
     }
 
-    public TicketOperationResult<PurchaseRequestResponse> GetById(int id, User actor)
+    public async Task<TicketOperationResult<PurchaseRequestResponse>> GetByIdAsync(int id, User actor, CancellationToken cancellationToken)
     {
-        lock (_sync)
-        {
-            var item = _items.FirstOrDefault(request => request.Id == id);
-            if (item is null)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
-            }
-
-            if (actor.Role == UserRoles.PurchasingSpecialist && item.AssigneeUserId != actor.Id)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка не назначена текущему специалисту.");
-            }
-
-            return TicketOperationResult<PurchaseRequestResponse>.Success(ToResponse(item));
-        }
+        var item = await ReadResponseAsync(id, cancellationToken);
+        if (item is null) return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
+        if (actor.Role == UserRoles.PurchasingSpecialist && item.AssigneeUserId != actor.Id)
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка не назначена текущему специалисту.");
+        return TicketOperationResult<PurchaseRequestResponse>.Success(item);
     }
 
-    public TicketOperationResult<PurchaseRequestResponse> Create(CreatePurchaseRequestRequest request, User actor)
+    public async Task<TicketOperationResult<PurchaseRequestResponse>> CreateAsync(CreatePurchaseRequestRequest request, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role != UserRoles.SupplyEmployee)
-        {
             return TicketOperationResult<PurchaseRequestResponse>.Conflict("Текущая роль не может создавать заявки в ЛР8.");
-        }
 
-        var title = request.Title!.Trim();
-        var materialId = request.MaterialId!.Value;
-        if (!InMemoryReferenceData.TryGetMaterial(materialId, out _))
-        {
+        if (!await db.Materials.AnyAsync(material => material.Id == request.MaterialId, cancellationToken))
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Материал с таким materialId не найден.", "materialId");
-        }
 
-        lock (_sync)
+        // nextval атомарен между соединениями и не зависит от перезапуска API.
+        var sequence = await db.Database.SqlQueryRaw<int>(
+            "SELECT nextval('purchase_request_number_seq')::integer AS \"Value\"").SingleAsync(cancellationToken);
+        var item = new PurchaseRequest
         {
-            var item = new PurchaseRequest
-            {
-                Id = _nextId++,
-                Number = $"ЗК-{_nextNumber++}",
-                Title = title,
-                MaterialId = materialId,
-                Description = request.Description!,
-                Status = PurchaseRequestStatuses.New,
-                CreatedByUserId = actor.Id,
-                AssigneeUserId = null,
-                CreatedAt = DateTimeOffset.UtcNow,
-            };
-
-            _items.Add(item);
-            return TicketOperationResult<PurchaseRequestResponse>.Success(ToResponse(item));
+            Id = 0, Number = $"ЗК-{sequence}", Title = request.Title!.Trim(),
+            MaterialId = request.MaterialId!.Value, Description = request.Description!,
+            Status = PurchaseRequestStatuses.New, CreatedByUserId = actor.Id,
+            AssigneeUserId = null, CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.PurchaseRequests.Add(item);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "purchase_requests_number_key" })
+        {
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Номер заявки уже занят. Повторите создание заявки.");
+        }
+
+        return TicketOperationResult<PurchaseRequestResponse>.Success((await ReadResponseAsync(item.Id, cancellationToken))!);
     }
 
-    public TicketOperationResult<PurchaseRequestResponse> Assign(int id, int assigneeUserId, User actor)
+    public async Task<TicketOperationResult<PurchaseRequestResponse>> AssignAsync(int id, int assigneeUserId, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role is not (UserRoles.SupplyEmployee or UserRoles.SupplyManager))
-        {
             return TicketOperationResult<PurchaseRequestResponse>.Conflict("Текущая роль не может назначать исполнителя в ЛР8.");
-        }
-
-        if (!InMemoryReferenceData.TryGetUser(assigneeUserId, out var assignee)
-            || assignee.Role != UserRoles.PurchasingSpecialist)
-        {
+        if (!await db.Users.AnyAsync(user => user.Id == assigneeUserId && user.Role == UserRoles.PurchasingSpecialist, cancellationToken))
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Исполнитель должен быть существующим специалистом по закупкам.", "assigneeUserId");
-        }
 
-        lock (_sync)
-        {
-            var item = _items.FirstOrDefault(request => request.Id == id);
-            if (item is null)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
-            }
-
-            if (item.Status != PurchaseRequestStatuses.New)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.Conflict("Назначить исполнителя можно только заявке со статусом New.");
-            }
-
-            item.AssigneeUserId = assigneeUserId;
-            return TicketOperationResult<PurchaseRequestResponse>.Success(ToResponse(item));
-        }
+        var item = await db.PurchaseRequests.SingleOrDefaultAsync(request => request.Id == id, cancellationToken);
+        if (item is null) return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
+        if (item.Status != PurchaseRequestStatuses.New)
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Назначить исполнителя можно только заявке со статусом New.");
+        item.AssigneeUserId = assigneeUserId;
+        return await SaveUpdateAsync(item, cancellationToken);
     }
 
-    public TicketOperationResult<PurchaseRequestResponse> ChangeStatus(int id, string status, User actor)
+    public async Task<TicketOperationResult<PurchaseRequestResponse>> ChangeStatusAsync(int id, string status, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role != UserRoles.PurchasingSpecialist)
-        {
             return TicketOperationResult<PurchaseRequestResponse>.Conflict("Менять статус может только назначенный специалист по закупкам.");
-        }
-
         if (!PurchaseRequestStatuses.All.Contains(status, StringComparer.Ordinal))
-        {
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Недопустимый статус заявки.", "status");
-        }
 
-        lock (_sync)
+        var item = await db.PurchaseRequests.SingleOrDefaultAsync(request => request.Id == id, cancellationToken);
+        if (item is null) return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
+        if (item.AssigneeUserId is null)
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("У заявки не назначен исполнитель.");
+        if (item.AssigneeUserId != actor.Id)
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка назначена другому специалисту.");
+
+        var allowed = (item.Status, status) switch
         {
-            var item = _items.FirstOrDefault(request => request.Id == id);
-            if (item is null)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
-            }
-
-            if (item.AssigneeUserId is null)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.Conflict("У заявки не назначен исполнитель.");
-            }
-
-            if (item.AssigneeUserId != actor.Id)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка назначена другому специалисту.");
-            }
-
-            var allowed = (item.Status, status) switch
-            {
-                (PurchaseRequestStatuses.New, PurchaseRequestStatuses.InProgress) => true,
-                (PurchaseRequestStatuses.InProgress, PurchaseRequestStatuses.Closed) => true,
-                (PurchaseRequestStatuses.New or PurchaseRequestStatuses.InProgress, PurchaseRequestStatuses.Cancelled) => true,
-                _ => false,
-            };
-
-            if (!allowed)
-            {
-                return TicketOperationResult<PurchaseRequestResponse>.Conflict("Такой переход статуса запрещён.");
-            }
-
-            item.Status = status;
-            return TicketOperationResult<PurchaseRequestResponse>.Success(ToResponse(item));
-        }
-    }
-
-    private static PurchaseRequestResponse ToResponse(PurchaseRequest item)
-    {
-        InMemoryReferenceData.TryGetMaterial(item.MaterialId, out var material);
-        var assigneeFullName = item.AssigneeUserId is int assigneeId
-            && InMemoryReferenceData.TryGetUser(assigneeId, out var assignee)
-                ? assignee.FullName
-                : null;
-
-        return new PurchaseRequestResponse
-        {
-            Id = item.Id,
-            Number = item.Number,
-            Title = item.Title,
-            MaterialId = item.MaterialId,
-            MaterialName = material.Name,
-            Description = item.Description,
-            Status = item.Status,
-            CreatedByUserId = item.CreatedByUserId,
-            AssigneeUserId = item.AssigneeUserId,
-            AssigneeFullName = assigneeFullName,
-            CreatedAt = item.CreatedAt,
+            (PurchaseRequestStatuses.New, PurchaseRequestStatuses.InProgress) => true,
+            (PurchaseRequestStatuses.InProgress, PurchaseRequestStatuses.Closed) => true,
+            (PurchaseRequestStatuses.New or PurchaseRequestStatuses.InProgress, PurchaseRequestStatuses.Cancelled) => true,
+            _ => false,
         };
+        if (!allowed) return TicketOperationResult<PurchaseRequestResponse>.Conflict("Такой переход статуса запрещён.");
+        item.Status = status;
+        return await SaveUpdateAsync(item, cancellationToken);
     }
+
+    private async Task<TicketOperationResult<PurchaseRequestResponse>> SaveUpdateAsync(PurchaseRequest item, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка изменена другим запросом. Обновите данные и повторите действие.");
+        }
+        return TicketOperationResult<PurchaseRequestResponse>.Success((await ReadResponseAsync(item.Id, cancellationToken))!);
+    }
+
+    private Task<PurchaseRequestResponse?> ReadResponseAsync(int id, CancellationToken cancellationToken) =>
+        db.PurchaseRequests.AsNoTracking().Where(item => item.Id == id).Select(ResponseProjection).SingleOrDefaultAsync(cancellationToken);
 }

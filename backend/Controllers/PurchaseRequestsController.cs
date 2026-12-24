@@ -1,4 +1,3 @@
-using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using backend.Services;
@@ -21,10 +20,11 @@ public sealed class PurchaseRequestsController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<PurchaseRequestResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public IActionResult GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        if (!TryGetActor(out var actor, out var error)) return error;
-        return Ok(_ticketService.GetAll(actor));
+        var actor = await GetActorAsync(cancellationToken);
+        if (actor is null) return InvalidActor();
+        return Ok(await _ticketService.GetAllAsync(actor, cancellationToken));
     }
 
     [HttpGet("{id:int}")]
@@ -32,22 +32,24 @@ public sealed class PurchaseRequestsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
-        if (!TryGetActor(out var actor, out var error)) return error;
-        return ToActionResult(_ticketService.GetById(id, actor));
+        var actor = await GetActorAsync(cancellationToken);
+        if (actor is null) return InvalidActor();
+        return ToActionResult(await _ticketService.GetByIdAsync(id, actor, cancellationToken));
     }
 
     [HttpPost]
     [ProducesResponseType(typeof(PurchaseRequestResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult Create([FromBody] CreatePurchaseRequestRequest request)
+    public async Task<IActionResult> Create([FromBody] CreatePurchaseRequestRequest request, CancellationToken cancellationToken)
     {
-        if (!TryGetActor(out var actor, out var error)) return error;
+        var actor = await GetActorAsync(cancellationToken);
+        if (actor is null) return InvalidActor();
 
         HttpContext.Items["materialId"] = request.MaterialId;
-        var result = _ticketService.Create(request, actor);
+        var result = await _ticketService.CreateAsync(request, actor, cancellationToken);
         return result.Error switch
         {
             TicketOperationError.None => CreatedAtAction(
@@ -63,10 +65,11 @@ public sealed class PurchaseRequestsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult Assign(int id, [FromBody] PatchAssigneeRequest request)
+    public async Task<IActionResult> Assign(int id, [FromBody] PatchAssigneeRequest request, CancellationToken cancellationToken)
     {
-        if (!TryGetActor(out var actor, out var error)) return error;
-        return ToActionResult(_ticketService.Assign(id, request.AssigneeUserId!.Value, actor));
+        var actor = await GetActorAsync(cancellationToken);
+        if (actor is null) return InvalidActor();
+        return ToActionResult(await _ticketService.AssignAsync(id, request.AssigneeUserId!.Value, actor, cancellationToken));
     }
 
     [HttpPatch("{id:int}/status")]
@@ -74,31 +77,25 @@ public sealed class PurchaseRequestsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult ChangeStatus(int id, [FromBody] PatchStatusRequest request)
+    public async Task<IActionResult> ChangeStatus(int id, [FromBody] PatchStatusRequest request, CancellationToken cancellationToken)
     {
-        if (!TryGetActor(out var actor, out var error)) return error;
-        return ToActionResult(_ticketService.ChangeStatus(id, request.Status!, actor));
+        var actor = await GetActorAsync(cancellationToken);
+        if (actor is null) return InvalidActor();
+        return ToActionResult(await _ticketService.ChangeStatusAsync(id, request.Status!, actor, cancellationToken));
     }
 
-    private bool TryGetActor(out User actor, out IActionResult error)
+    private async Task<User?> GetActorAsync(CancellationToken cancellationToken)
     {
-        actor = null!;
-        error = null!;
-
         var rawUserId = Request.Headers[UserIdHeader].ToString();
-        if (!int.TryParse(rawUserId, out var userId)
-            || userId <= 0
-            || !InMemoryReferenceData.TryGetUser(userId, out actor))
-        {
-            error = Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Проверьте X-User-Id",
-                detail: "Передайте существующий положительный ID локального тестового пользователя.");
-            return false;
-        }
-
-        return true;
+        return int.TryParse(rawUserId, out var userId) && userId > 0
+            ? await _ticketService.GetActorAsync(userId, cancellationToken)
+            : null;
     }
+
+    private ObjectResult InvalidActor() => Problem(
+        statusCode: StatusCodes.Status400BadRequest,
+        title: "Проверьте X-User-Id",
+        detail: "Передайте существующий положительный ID локального тестового пользователя.");
 
     private IActionResult ToActionResult<T>(TicketOperationResult<T> result)
     {

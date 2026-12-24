@@ -5,9 +5,10 @@ namespace backend.Services;
 
 public interface ITicketService
 {
-    IReadOnlyList<PurchaseRequestResponse> GetAll(User actor);
-    TicketOperationResult<PurchaseRequestResponse> GetById(int id, User actor);
-    TicketOperationResult<PurchaseRequestResponse> Create(CreatePurchaseRequestRequest request, User actor);
-    TicketOperationResult<PurchaseRequestResponse> Assign(int id, int assigneeUserId, User actor);
-    TicketOperationResult<PurchaseRequestResponse> ChangeStatus(int id, string status, User actor);
+    Task<User?> GetActorAsync(int userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PurchaseRequestResponse>> GetAllAsync(User actor, CancellationToken cancellationToken);
+    Task<TicketOperationResult<PurchaseRequestResponse>> GetByIdAsync(int id, User actor, CancellationToken cancellationToken);
+    Task<TicketOperationResult<PurchaseRequestResponse>> CreateAsync(CreatePurchaseRequestRequest request, User actor, CancellationToken cancellationToken);
+    Task<TicketOperationResult<PurchaseRequestResponse>> AssignAsync(int id, int assigneeUserId, User actor, CancellationToken cancellationToken);
+    Task<TicketOperationResult<PurchaseRequestResponse>> ChangeStatusAsync(int id, string status, User actor, CancellationToken cancellationToken);
 }

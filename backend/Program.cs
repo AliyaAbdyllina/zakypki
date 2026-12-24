@@ -1,6 +1,8 @@
 using backend;
+using backend.Data;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,7 +45,11 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         return result;
     };
 });
-builder.Services.AddSingleton<ITicketService, TicketService>();
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Настройте ConnectionStrings:Default через user-secrets или переменные окружения.");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<ITicketService, TicketService>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -76,7 +82,7 @@ app.MapGet("/info", () => Results.Ok(new
 {
     name = "zakypki",
     environment = app.Environment.EnvironmentName,
-    lab = "ЛР7",
+    lab = "ЛР10",
 }));
 
 app.Run();
