@@ -4,6 +4,17 @@
 
 BEGIN;
 
+INSERT INTO roles (code) VALUES
+    ('SupplyEmployee'),
+    ('PurchasingSpecialist'),
+    ('SupplyManager');
+
+INSERT INTO statuses (code) VALUES
+    ('New'),
+    ('InProgress'),
+    ('Closed'),
+    ('Cancelled');
+
 INSERT INTO users (id, login, full_name, password_hash, role) VALUES
     (1, 'supply.employee', 'Сотрудник отдела снабжения', 'local-test-placeholder-1', 'SupplyEmployee'),
     (2, 'supply.manager', 'Руководитель отдела снабжения', 'local-test-placeholder-2', 'SupplyManager'),

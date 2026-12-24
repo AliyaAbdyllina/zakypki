@@ -1,32 +1,32 @@
--- 1. Новые заявки, сначала самые недавно созданные.
-SELECT number, title, status, created_at
+-- 1. Фильтрация: только новые заявки.
+SELECT number, title, status
 FROM purchase_requests
-WHERE status = 'New'
-ORDER BY created_at DESC;
+WHERE status = 'New';
 
--- 2. Заявки вместе с названием материала из справочника.
+-- 2. Сортировка: сначала самые недавно созданные заявки.
+SELECT number, status, created_at
+FROM purchase_requests
+ORDER BY created_at DESC, id DESC;
+
+-- 3. JOIN: материал, код статуса и роль создателя из связанных таблиц.
 SELECT
     pr.number,
-    pr.title,
     m.name AS material_name,
-    pr.status,
-    pr.created_at
+    s.code AS status,
+    r.code AS creator_role
 FROM purchase_requests AS pr
 JOIN materials AS m ON m.id = pr.material_id
-ORDER BY pr.created_at DESC;
+JOIN statuses AS s ON s.code = pr.status
+JOIN users AS u ON u.id = pr.created_by_user_id
+JOIN roles AS r ON r.code = u.role
+ORDER BY pr.id;
 
--- 3. Количество заявок в каждом статусе.
-SELECT status, COUNT(*) AS request_count
-FROM purchase_requests
-GROUP BY status
-ORDER BY status;
+-- 4. GROUP BY: все допустимые статусы, включая статусы без заявок.
+SELECT s.code AS status, COUNT(pr.id) AS request_count
+FROM statuses AS s
+LEFT JOIN purchase_requests AS pr ON pr.status = s.code
+GROUP BY s.code
+ORDER BY s.code;
 
--- 4. Отдельная отрицательная проверка CHECK.
--- Запустите этот INSERT отдельно после успешных SELECT выше.
--- Ожидается отказ с нарушением purchase_requests_status_check;
--- строка с недопустимым статусом Done не должна сохраниться.
--- Проверку запускайте только в отдельной учебной базе.
-INSERT INTO purchase_requests
-    (number, title, description, material_id, status, created_by_user_id)
-VALUES
-    ('CHECK-INVALID', 'Проверка ограничения статуса', 'Тестовая строка для проверки CHECK.', 1, 'Done', 1);
+-- Отрицательные проверки FK, CHECK и других ограничений — в checks.sql.
+-- Этот файл выполняет только SELECT и должен завершаться без ошибок.

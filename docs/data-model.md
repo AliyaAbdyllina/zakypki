@@ -18,7 +18,7 @@
 | Кого назначают (инженер) | специалист по закупкам | роль `PurchasingSpecialist` |
 | Кто смотрит сводку (руководитель) | руководитель отдела снабжения | роль `SupplyManager` |
 
-Коды ролей введены на этом этапе 
+Коды ролей введены на этапе ЛР2. По замечаниям Issue #6 (9.1) и Issue #8 (9.3) модель уточнена в ЛР9: строковые размеры заданы явно, роли и статусы выделены в справочники. Имена и значения JSON-полей API не изменяются.
 
 ## 2. ER-диаграмма
 
@@ -27,13 +27,15 @@ erDiagram
     User ||--o{ PurchaseRequest : "создаёт"
     User |o--o{ PurchaseRequest : "назначен исполнителем"
     Material ||--o{ PurchaseRequest : "указан в заявке"
+    Role ||--o{ User : "роль пользователя"
+    Status ||--o{ PurchaseRequest : "статус заявки"
 
     PurchaseRequest {
         integer id PK
-        text number UK
-        text title
-        text description
-        text status
+        varchar(13) number UK
+        varchar(80) title
+        varchar(500) description
+        varchar(10) status FK
         integer materialId FK
         integer createdByUserId FK
         integer assigneeUserId FK "может быть пустым"
@@ -42,15 +44,23 @@ erDiagram
 
     Material {
         integer id PK
-        text name UK
+        varchar(256) name UK
     }
 
     User {
         integer id PK
-        text login UK
-        text fullName
-        text passwordHash
-        text role
+        varchar(256) login UK
+        varchar(256) fullName
+        varchar(1024) passwordHash
+        varchar(20) role FK
+    }
+
+    Role {
+        varchar(20) code PK
+    }
+
+    Status {
+        varchar(10) code PK
     }
 ```
 
@@ -59,6 +69,8 @@ erDiagram
 - **Один материал — много заявок.** Заявка ссылается ровно на один материал; материал может не встречаться ни в одной заявке.
 - **Один пользователь создаёт много заявок.** У каждой заявки ровно один создатель.
 - **Один пользователь может быть назначен на много заявок.** У заявки ноль или один исполнитель: сразу после создания исполнитель отсутствует.
+- **Одна роль — много пользователей.** Обязательное поле `users.role` ссылается на `roles.code`.
+- **Один статус — много заявок.** Обязательное поле `purchase_requests.status` ссылается на `statuses.code`.
 
 ## 3. Сущности
 
@@ -71,10 +83,10 @@ erDiagram
 | Поле | Тип | Ключ | Обязательно | Кто задаёт | Назначение |
 |---|---|---|---|---|---|
 | `id` | integer | PK | да | сервер | машинный идентификатор, используется в адресе API |
-| `number` | text | UNIQUE | да | сервер | человеческий номер; демонстрационный пример: `ЗК-117` |
-| `title` | text, 5–80 символов | | да | клиент | заголовок заявки |
-| `description` | text, 10–500 символов | | да | клиент | описание потребности |
-| `status` | text | | да | сервер | `New`, `InProgress`, `Closed` или `Cancelled`; при создании `New` |
+| `number` | varchar(13) | UNIQUE | да | сервер | человеческий номер; демонстрационный пример: `ЗК-117` |
+| `title` | varchar(80), 5–80 символов после trim | | да | клиент | заголовок заявки; backend сохраняет очищенное значение |
+| `description` | varchar(500), 10–500 символов | | да | клиент | описание потребности, не только пробелы |
+| `status` | varchar(10) | FK → `Status.code` | да | сервер | `New`, `InProgress`, `Closed` или `Cancelled`; при создании `New` |
 | `materialId` | integer > 0 | FK → `Material.id` | да | клиент | материал заявки |
 | `createdByUserId` | integer | FK → `User.id` | да | сервер | вошедший пользователь, создавший заявку |
 | `assigneeUserId` | integer | FK → `User.id` | **нет** | сервер по отдельному запросу | назначенный специалист; при создании пусто |
@@ -87,19 +99,46 @@ erDiagram
 | Поле | Тип | Ключ | Обязательно | Назначение |
 |---|---|---|---|---|
 | `id` | integer | PK | да | машинный идентификатор, на него ссылается `materialId` |
-| `name` | text | UNIQUE | да | название материала; хранится только здесь |
+| `name` | varchar(256) | UNIQUE | да | непустое название материала; хранится только здесь |
 
 ### 3.3. `User` — пользователь
 
 | Поле | Тип | Ключ | Обязательно | Назначение |
 |---|---|---|---|---|
 | `id` | integer | PK | да | машинный идентификатор |
-| `login` | text | UNIQUE | да | логин для входа |
-| `fullName` | text | | да | имя для показа исполнителя в списке (ФТ-12) |
-| `passwordHash` | text | | да | hash пароля; сам пароль не хранится (НФТ-3) |
-| `role` | text | | да | `SupplyEmployee`, `PurchasingSpecialist` или `SupplyManager` |
+| `login` | varchar(256) | UNIQUE | да | непустой логин для входа |
+| `fullName` | varchar(256) | | да | непустое имя для показа исполнителя в списке (ФТ-12) |
+| `passwordHash` | varchar(1024) | | да | непустое представление hash пароля; сам пароль не хранится (НФТ-3) |
+| `role` | varchar(20) | FK → `Role.code` | да | `SupplyEmployee`, `PurchasingSpecialist` или `SupplyManager` |
 
-Роль хранится полем пользователя: у пользователя одна роль, а других сведений о ролях нет, поэтому отдельная сущность не нужна.
+У пользователя одна роль. В ЛР9 допустимые роли вынесены в отдельную таблицу `roles`; поле `role` хранит строковый код роли, а не новый числовой идентификатор.
+
+### 3.4. `Role` и `Status` — справочники кодов
+
+| Таблица | Поле | Тип | Ключ | Допустимые значения |
+|---|---|---|---|---|
+| `roles` | `code` | varchar(20) | PK, NOT NULL | `SupplyEmployee`, `PurchasingSpecialist`, `SupplyManager` |
+| `statuses` | `code` | varchar(10) | PK, NOT NULL | `New`, `InProgress`, `Closed`, `Cancelled` |
+
+Коды уникальны благодаря первичным ключам. `CHECK` в справочниках сохраняет закрытый набор кодов семестра. Внешние ключи запрещают неизвестную роль пользователя или статус заявки, а также удаление используемых кодов. Числовые ключи для этих двух справочников не добавляются: JSON по-прежнему содержит строковые `role` и `status`.
+
+### 3.5. Основания размеров строк
+
+| SQL-поле | Тип | Основание |
+|---|---|---|
+| `users.login` | varchar(256) | Согласованное уточнение ЛР9; ранее предел в ЛР2/ЛР8 не задавался |
+| `users.full_name` | varchar(256) | Согласованное уточнение ЛР9 |
+| `users.password_hash` | varchar(1024) | Согласованное уточнение ЛР9; длина представления hash, не пароля |
+| `materials.name` | varchar(256) | Согласованное уточнение ЛР9 |
+| `purchase_requests.title` | varchar(80) | Верхняя граница ЛР2 и `CreatePurchaseRequestRequest`; `TicketService` выполняет `Trim()` перед хранением |
+| `purchase_requests.description` | varchar(500) | Верхняя граница ЛР2/ЛР8; минимум 10 и запрет описания из пробелов сохраняются |
+| `purchase_requests.number` | varchar(13) | Генератор ЛР8: `ЗК-` (3 символа) + положительный счётчик C# `int` (до 10 цифр); максимум `ЗК-2147483647` |
+| `roles.code`, `users.role` | varchar(20) | Самый длинный код — `PurchasingSpecialist`, 20 символов |
+| `statuses.code`, `purchase_requests.status` | varchar(10) | Самый длинный код — `InProgress`, 10 символов |
+
+Ограничение `number` покрывает существующий формат генератора ЛР8. Оно само по себе не проверяет префикс или диапазон счётчика; сохраняется проверка непустоты и уникальности номера. Новые лимиты логина, имени, hash и материала согласованы как уточнение SQL-модели, а не объявлены ранее существовавшей валидацией backend.
+
+Все поля SQL обязательны, кроме `purchase_requests.assignee_user_id`. Для `id` основных сущностей сохранён `integer GENERATED BY DEFAULT AS IDENTITY`, для `created_at` — `timestamp with time zone`. Сохранены индексы `purchase_requests_status_idx(status)` и `purchase_requests_material_id_idx(material_id)`.
 
 ## 4. Статусы и переходы
 
@@ -141,6 +180,7 @@ stateDiagram-v2
 - **`PurchaseRequest`.** Каждое поле описывает саму заявку и зависит только от `id`. Название материала и имена пользователей в заявке не хранятся: вместо них используются `materialId`, `createdByUserId` и `assigneeUserId`. Значит, транзитивных зависимостей нет.
 - **`Material`.** `name` зависит только от `id`.
 - **`User`.** `login`, `fullName`, `passwordHash` и `role` зависят только от `id`.
+- **`Role` и `Status`.** Содержат только уникальный первичный ключ `code`, дополнительных функциональных зависимостей нет.
 
 Составных ключей нет, поэтому частичных зависимостей тоже нет. Модель находится в 3НФ.
 
