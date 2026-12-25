@@ -1,15 +1,17 @@
 using backend.Dtos;
 using backend.Models;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
 
 [ApiController]
+[Authorize]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [Route("api/purchase-requests")]
 public sealed class PurchaseRequestsController : ControllerBase
 {
-    private const string UserIdHeader = "X-User-Id";
     private readonly ITicketService _ticketService;
 
     public PurchaseRequestsController(ITicketService ticketService)
@@ -19,34 +21,31 @@ public sealed class PurchaseRequestsController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<PurchaseRequestResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var actor = await GetActorAsync(cancellationToken);
-        if (actor is null) return InvalidActor();
+        var actor = CurrentActor;
         return Ok(await _ticketService.GetAllAsync(actor, cancellationToken));
     }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(PurchaseRequestResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
-        var actor = await GetActorAsync(cancellationToken);
-        if (actor is null) return InvalidActor();
+        var actor = CurrentActor;
         return ToActionResult(await _ticketService.GetByIdAsync(id, actor, cancellationToken));
     }
 
     [HttpPost]
+    [Authorize(Roles = UserRoles.SupplyEmployee)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(PurchaseRequestResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreatePurchaseRequestRequest request, CancellationToken cancellationToken)
     {
-        var actor = await GetActorAsync(cancellationToken);
-        if (actor is null) return InvalidActor();
+        var actor = CurrentActor;
 
         HttpContext.Items["materialId"] = request.MaterialId;
         var result = await _ticketService.CreateAsync(request, actor, cancellationToken);
@@ -61,41 +60,32 @@ public sealed class PurchaseRequestsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/assignee")]
+    [Authorize(Roles = UserRoles.SupplyEmployee + "," + UserRoles.SupplyManager)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(PurchaseRequestResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Assign(int id, [FromBody] PatchAssigneeRequest request, CancellationToken cancellationToken)
     {
-        var actor = await GetActorAsync(cancellationToken);
-        if (actor is null) return InvalidActor();
+        var actor = CurrentActor;
         return ToActionResult(await _ticketService.AssignAsync(id, request.AssigneeUserId!.Value, actor, cancellationToken));
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize(Roles = UserRoles.PurchasingSpecialist)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(PurchaseRequestResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ChangeStatus(int id, [FromBody] PatchStatusRequest request, CancellationToken cancellationToken)
     {
-        var actor = await GetActorAsync(cancellationToken);
-        if (actor is null) return InvalidActor();
+        var actor = CurrentActor;
         return ToActionResult(await _ticketService.ChangeStatusAsync(id, request.Status!, actor, cancellationToken));
     }
 
-    private async Task<User?> GetActorAsync(CancellationToken cancellationToken)
-    {
-        var rawUserId = Request.Headers[UserIdHeader].ToString();
-        return int.TryParse(rawUserId, out var userId) && userId > 0
-            ? await _ticketService.GetActorAsync(userId, cancellationToken)
-            : null;
-    }
-
-    private ObjectResult InvalidActor() => Problem(
-        statusCode: StatusCodes.Status400BadRequest,
-        title: "Проверьте X-User-Id",
-        detail: "Передайте существующий положительный ID локального тестового пользователя.");
+    private User CurrentActor => (User)HttpContext.Items["CurrentUser"]!;
 
     private IActionResult ToActionResult<T>(TicketOperationResult<T> result)
     {
@@ -122,6 +112,7 @@ public sealed class PurchaseRequestsController : ControllerBase
         var statusCode = result.Error switch
         {
             TicketOperationError.NotFound => StatusCodes.Status404NotFound,
+            TicketOperationError.Forbidden => StatusCodes.Status403Forbidden,
             TicketOperationError.Conflict => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError,
         };
@@ -129,6 +120,7 @@ public sealed class PurchaseRequestsController : ControllerBase
         var title = result.Error switch
         {
             TicketOperationError.NotFound => "Заявка не найдена",
+            TicketOperationError.Forbidden => "Недостаточно прав",
             TicketOperationError.Conflict => "Операция недоступна в текущем состоянии",
             _ => "Не удалось обработать запрос",
         };

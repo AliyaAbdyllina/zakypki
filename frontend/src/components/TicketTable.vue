@@ -1,7 +1,16 @@
 <script setup>
+import { ref } from 'vue'
+import { canAssign, currentUser } from '../auth/session.js'
 defineProps({
   items: { type: Array, required: true },
+  specialists: { type: Array, default: () => [] },
+  busyId: { type: Number, default: null },
 })
+const emit = defineEmits(['assign', 'status'])
+const selections = ref({})
+function canChange(item) {
+  return currentUser.value?.role === 'PurchasingSpecialist' && item.assigneeUserId === currentUser.value.id
+}
 
 // Подписи статусов из ЛР1. В данных хранится только код.
 const statusLabels = {
@@ -19,21 +28,40 @@ const statusLabels = {
         <tr>
           <th scope="col">Номер</th>
           <th scope="col">Заголовок</th>
+          <th scope="col">Описание</th>
           <th scope="col">Материал</th>
           <th scope="col">Исполнитель</th>
           <th scope="col">Статус</th>
+          <th scope="col">Действия</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="item in items" :key="item.id">
           <td class="nowrap">{{ item.number }}</td>
           <td>{{ item.title }}</td>
-          <td>№ {{ item.materialId }}</td>
-          <td>{{ item.assigneeUserId === null ? 'Не назначен' : `№ ${item.assigneeUserId}` }}</td>
+          <td class="description">{{ item.description }}</td>
+          <td>{{ item.materialName }}</td>
+          <td>{{ item.assigneeFullName || 'Не назначен' }}</td>
           <td class="nowrap">
             <span class="status" :class="`status-${item.status}`">
               {{ statusLabels[item.status] }} ({{ item.status }})
             </span>
+          </td>
+          <td>
+            <template v-if="canAssign && item.status === 'New'">
+              <select :aria-label="`Исполнитель ${item.number}`" :value="selections[item.id] ?? item.assigneeUserId ?? ''"
+                :disabled="busyId !== null" @change="selections[item.id] = Number($event.target.value)">
+                <option disabled value="">Выберите исполнителя</option>
+                <option v-for="user in specialists" :key="user.id" :value="user.id">{{ user.fullName }}</option>
+              </select>
+              <button type="button" :disabled="busyId !== null || !(selections[item.id] || item.assigneeUserId)"
+                @click="emit('assign', item.id, selections[item.id] || item.assigneeUserId)">Назначить</button>
+            </template>
+            <template v-if="canChange(item)">
+              <button v-if="item.status === 'New'" type="button" :disabled="busyId !== null" @click="emit('status', item.id, 'InProgress')">В работу</button>
+              <button v-if="item.status === 'InProgress'" type="button" :disabled="busyId !== null" @click="emit('status', item.id, 'Closed')">Завершить</button>
+              <button v-if="['New', 'InProgress'].includes(item.status)" type="button" :disabled="busyId !== null" @click="emit('status', item.id, 'Cancelled')">Отменить</button>
+            </template>
           </td>
         </tr>
       </tbody>
@@ -42,6 +70,8 @@ const statusLabels = {
 </template>
 
 <style scoped>
+.description { min-width: 220px; max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; }
+select, button { margin: 3px; padding: 6px; font: inherit; }
 .table-wrap {
   overflow-x: auto;
   background: #fff;

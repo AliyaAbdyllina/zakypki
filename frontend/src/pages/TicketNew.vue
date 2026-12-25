@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createTicket } from '../api/tickets.js'
+import { createTicket, getMaterials } from '../api/tickets.js'
 import { items, replaceItems } from '../ticketsStore.js'
 
 const router = useRouter()
@@ -12,9 +12,12 @@ const errors = ref({})
 const submitError = ref('')
 const isSubmitting = ref(false)
 const titleInput = ref(null)
+const materials = ref([])
 
-onMounted(() => {
+onMounted(async () => {
   titleInput.value?.focus()
+  try { materials.value = await getMaterials() }
+  catch (error) { submitError.value = error.message || 'Не удалось загрузить материалы.' }
 })
 
 async function submitForm() {
@@ -31,7 +34,7 @@ async function submitForm() {
     nextErrors.materialId = 'Введите целый номер материала больше нуля.'
   }
 
-  if (description.value.length < 10 || description.value.length > 500) {
+  if (description.value.length < 10 || description.value.length > 500 || !description.value.trim()) {
     nextErrors.description = 'Введите описание длиной от 10 до 500 символов.'
   }
 
@@ -50,6 +53,8 @@ async function submitForm() {
     replaceItems([...items.value, createdTicket])
     await router.push('/')
   } catch (error) {
+    if (error?.data?.errors)
+      errors.value = Object.fromEntries(Object.entries(error.data.errors).map(([field, messages]) => [field, [].concat(messages).join(' ')]))
     submitError.value = error?.kind === 'http'
       ? error.message
       : 'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.'
@@ -83,15 +88,17 @@ async function submitForm() {
         </div>
 
         <div class="field">
-          <label for="materialId">Номер материала</label>
-          <input
+          <label for="materialId">Материал</label>
+          <select
             id="materialId"
             v-model.number="materialId"
             name="materialId"
-            type="number"
             :aria-invalid="Boolean(errors.materialId)"
             :aria-describedby="errors.materialId ? 'materialId-error' : undefined"
           >
+            <option disabled value="">Выберите материал</option>
+            <option v-for="material in materials" :key="material.id" :value="material.id">{{ material.name }}</option>
+          </select>
           <p v-if="errors.materialId" id="materialId-error" class="field-error" role="alert">{{ errors.materialId }}</p>
         </div>
 
@@ -158,6 +165,7 @@ label {
 }
 
 input,
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;

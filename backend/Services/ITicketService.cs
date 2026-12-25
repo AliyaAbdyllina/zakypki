@@ -5,7 +5,6 @@ namespace backend.Services;
 
 public interface ITicketService
 {
-    Task<User?> GetActorAsync(int userId, CancellationToken cancellationToken);
     Task<IReadOnlyList<PurchaseRequestResponse>> GetAllAsync(User actor, CancellationToken cancellationToken);
     Task<TicketOperationResult<PurchaseRequestResponse>> GetByIdAsync(int id, User actor, CancellationToken cancellationToken);
     Task<TicketOperationResult<PurchaseRequestResponse>> CreateAsync(CreatePurchaseRequestRequest request, User actor, CancellationToken cancellationToken);

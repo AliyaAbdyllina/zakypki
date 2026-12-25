@@ -2,31 +2,214 @@
   "info": {
     "_postman_id": "4e815ee4-8cf4-4dc5-85d5-a78f2047a808",
     "name": "zakypki — заявки на закупку",
-    "description": "Локальная учебная коллекция ЛР8. Пользователи и материалы — тестовые данные backend. X-User-Id не является аутентификацией.",
+    "description": "JWT scenarios for zakypki. Enter demo passwords locally before running; tokens are stored only in local collection variables. Clear passwords and tokens before export. X-User-Id never grants access.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" },
-    { "key": "employeeId", "value": "1" },
-    { "key": "managerId", "value": "2" },
-    { "key": "specialistId", "value": "5" },
-    { "key": "secondSpecialistId", "value": "6" },
-    { "key": "requestId", "value": "" },
-    { "key": "missingId", "value": "999999" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "missingId",
+      "value": "999999"
+    },
+    {
+      "key": "employeeLogin",
+      "value": "supply.employee"
+    },
+    {
+      "key": "employeePassword",
+      "value": ""
+    },
+    {
+      "key": "employeeToken",
+      "value": ""
+    },
+    {
+      "key": "managerLogin",
+      "value": "supply.manager"
+    },
+    {
+      "key": "managerPassword",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "specialistLogin",
+      "value": "purchasing.specialist.1"
+    },
+    {
+      "key": "specialistPassword",
+      "value": ""
+    },
+    {
+      "key": "specialistToken",
+      "value": ""
+    },
+    {
+      "key": "secondSpecialistLogin",
+      "value": "purchasing.specialist.2"
+    },
+    {
+      "key": "secondSpecialistPassword",
+      "value": ""
+    },
+    {
+      "key": "secondSpecialistToken",
+      "value": ""
+    }
   ],
   "item": [
+    {
+      "name": "Login employee - 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{employeeLogin}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('employeeToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login manager - 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{managerLogin}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('managerToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login specialist - 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{specialistLogin}}\",\n  \"password\": \"{{specialistPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('specialistToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login secondSpecialist - 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{secondSpecialistLogin}}\",\n  \"password\": \"{{secondSpecialistPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('secondSpecialistToken', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "Create — 201",
       "request": {
         "method": "POST",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"title\": \"Закупка алюминиевого листа\",\n  \"materialId\": 2,\n  \"description\": \"Требуется лист для партии кастрюль на следующий месяц\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/api/purchase-requests"
       },
@@ -55,186 +238,632 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"title\": \"abc\",\n  \"materialId\": 2,\n  \"description\": \"Описание потребности в материале\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/api/purchase-requests"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));", "pm.test('returns validation errors', () => pm.expect(pm.response.json().errors).to.be.an('object')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('returns validation errors', () => pm.expect(pm.response.json().errors).to.be.an('object')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Create — 400 unknown material",
       "request": {
         "method": "POST",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"title\": \"Закупка тестового материала\",\n  \"materialId\": 999,\n  \"description\": \"Проверка неизвестного материала\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/api/purchase-requests"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Create — 400 string materialId",
       "request": {
         "method": "POST",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"title\": \"Закупка тестового материала\",\n  \"materialId\": \"2\",\n  \"description\": \"Проверка строкового идентификатора\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/api/purchase-requests"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));", "pm.test('materialId is rejected as a string', () => pm.expect(pm.response.json().errors.materialId).to.be.an('array')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('materialId is rejected as a string', () => pm.expect(pm.response.json().errors.materialId).to.be.an('array')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Create — 400 whitespace-only description",
       "request": {
         "method": "POST",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"title\": \"Закупка тестового материала\",\n  \"materialId\": 2,\n  \"description\": \"          \"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/api/purchase-requests"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));", "pm.test('description is rejected', () => pm.expect(pm.response.json().errors.description).to.be.an('array')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('description is rejected', () => pm.expect(pm.response.json().errors.description).to.be.an('array')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "List — 200",
       "request": {
         "method": "GET",
-        "header": [{ "key": "X-User-Id", "value": "{{employeeId}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/api/purchase-requests"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 200', () => pm.response.to.have.status(200));", "pm.test('body is an array', () => pm.expect(pm.response.json()).to.be.an('array')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('body is an array', () => pm.expect(pm.response.json()).to.be.an('array')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Get one — 200",
       "request": {
         "method": "GET",
-        "header": [{ "key": "X-User-Id", "value": "{{employeeId}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 200', () => pm.response.to.have.status(200));", "pm.test('id matches created request', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('requestId'))));"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('id matches created request', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('requestId'))));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Get missing — 404",
       "request": {
         "method": "GET",
-        "header": [{ "key": "X-User-Id", "value": "{{employeeId}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/api/purchase-requests/{{missingId}}"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 404', () => pm.response.to.have.status(404));", "pm.test('problem details title is present', () => pm.expect(pm.response.json().title).to.be.a('string')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 404', () => pm.response.to.have.status(404));",
+              "pm.test('problem details title is present', () => pm.expect(pm.response.json().title).to.be.a('string')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Assign — 400 string assigneeUserId",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{employeeId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{employeeToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"assigneeUserId\": \"5\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": \"5\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/assignee"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 400', () => pm.response.to.have.status(400));", "pm.test('assigneeUserId is rejected as a string', () => pm.expect(pm.response.json().errors.assigneeUserId).to.be.an('array')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('assigneeUserId is rejected as a string', () => pm.expect(pm.response.json().errors.assigneeUserId).to.be.an('array')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Set status without assignee — 409",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{specialistId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{specialistToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"status\": \"InProgress\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/status"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 409', () => pm.response.to.have.status(409));", "pm.test('reports missing assignee', () => pm.expect(pm.response.json().detail).to.eql('У заявки не назначен исполнитель.')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('reports missing assignee', () => pm.expect(pm.response.json().detail).to.eql('У заявки не назначен исполнитель.')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Assign specialist — 200",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{managerId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"assigneeUserId\": 5\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/assignee"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 200', () => pm.response.to.have.status(200));", "pm.test('assigned specialist is 5', () => pm.expect(pm.response.json().assigneeUserId).to.eql(5));", "pm.test('assignment does not change status', () => pm.expect(pm.response.json().status).to.eql('New')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('assigned specialist is 5', () => pm.expect(pm.response.json().assigneeUserId).to.eql(5));",
+              "pm.test('assignment does not change status', () => pm.expect(pm.response.json().status).to.eql('New')); "
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Other specialist cannot change status — 409",
+      "name": "Other specialist cannot change status — 403",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{secondSpecialistId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{secondSpecialistToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"status\": \"InProgress\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/status"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 409', () => pm.response.to.have.status(409));", "pm.test('reports another assigned specialist', () => pm.expect(pm.response.json().detail).to.eql('Заявка назначена другому специалисту.')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 403', () => pm.response.to.have.status(403));",
+              "pm.test('reports another assigned specialist', () => pm.expect(pm.response.json().detail).to.eql('Заявка назначена другому специалисту.')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Set status InProgress — 200",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{specialistId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{specialistToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"status\": \"InProgress\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/status"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 200', () => pm.response.to.have.status(200));", "pm.test('status changed', () => pm.expect(pm.response.json().status).to.eql('InProgress')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('status changed', () => pm.expect(pm.response.json().status).to.eql('InProgress')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Close request — 200",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{specialistId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{specialistToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"status\": \"Closed\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/status"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 200', () => pm.response.to.have.status(200));", "pm.test('status is Closed', () => pm.expect(pm.response.json().status).to.eql('Closed')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('status is Closed', () => pm.expect(pm.response.json().status).to.eql('Closed')); "
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Invalid transition from Closed — 409",
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "X-User-Id", "value": "{{specialistId}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{specialistToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
-        "body": { "mode": "raw", "raw": "{\n  \"status\": \"Cancelled\"\n}", "options": { "raw": { "language": "json" } } },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Cancelled\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": "{{baseUrl}}/api/purchase-requests/{{requestId}}/status"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('returns 409', () => pm.response.to.have.status(409));", "pm.test('reports forbidden state transition', () => pm.expect(pm.response.json().detail).to.eql('Такой переход статуса запрещён.')); "] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('reports forbidden state transition', () => pm.expect(pm.response.json().detail).to.eql('Такой переход статуса запрещён.')); "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid password - 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{employeeLogin}}\",\n  \"password\": \"not-the-configured-password\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "No token - 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/purchase-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid token - 401",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer invalid-token"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Header cannot elevate specialist - 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{specialistToken}}"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Закупка алюминиевого листа\",\n  \"materialId\": 2,\n  \"description\": \"Требуется лист для партии кастрюль на следующий месяц\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Header alone is not authentication - 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/purchase-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Закупка алюминиевого листа\",\n  \"materialId\": 2,\n  \"description\": \"Требуется лист для партии кастрюль на следующий месяц\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

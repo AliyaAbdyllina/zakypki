@@ -1,3 +1,14 @@
+<script setup>
+import { useRouter } from 'vue-router'
+import { currentUser, canCreate, clearSession } from '../auth/session.js'
+const router = useRouter()
+const roleLabels = { SupplyEmployee: 'Сотрудник отдела снабжения', SupplyManager: 'Руководитель отдела снабжения', PurchasingSpecialist: 'Специалист по закупкам' }
+function logout() {
+  clearSession()
+  router.replace('/login')
+}
+</script>
+
 <template>
   <header class="header">
     <div>
@@ -6,9 +17,11 @@
     </div>
 
     <nav aria-label="Экраны приложения" class="nav">
-      <router-link to="/" class="nav-button">Список заявок</router-link>
-      <router-link to="/new" class="nav-button">Создать заявку</router-link>
-      <router-link to="/login" class="nav-button">Вход</router-link>
+      <router-link v-if="currentUser" to="/" class="nav-button">Список заявок</router-link>
+      <router-link v-if="canCreate" to="/new" class="nav-button">Создать заявку</router-link>
+      <span v-if="currentUser" class="nav-button">{{ currentUser.fullName }} · {{ roleLabels[currentUser.role] }}</span>
+      <button v-if="currentUser" type="button" class="nav-button" @click="logout">Выйти</button>
+      <router-link v-else to="/login" class="nav-button">Вход</router-link>
     </nav>
   </header>
 </template>
@@ -44,6 +57,9 @@
 }
 
 .nav-button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
   padding: 8px 14px;
   font: inherit;
   font-size: 14px;

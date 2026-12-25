@@ -1,10 +1,30 @@
 <script setup>
 import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { login } from '../api/auth.js'
+import { setSession } from '../auth/session.js'
 
-const notice = ref('')
-
-function showNotice(text) {
-  notice.value = text
+defineOptions({ name: 'LoginPage' })
+const username = ref('')
+const password = ref('')
+const errorMessage = ref('')
+const isSubmitting = ref(false)
+const router = useRouter()
+const route = useRoute()
+async function submitLogin() {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
+  errorMessage.value = ''
+  try {
+    setSession(await login(username.value.trim(), password.value))
+    password.value = ''
+    const redirect = route.query.redirect
+    await router.replace(redirect === '/new' ? '/new' : '/')
+  } catch (error) {
+    errorMessage.value = error?.message || 'Не удалось подключиться к серверу.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -12,21 +32,21 @@ function showNotice(text) {
   <main class="main">
     <section class="form-section">
       <h1>Вход</h1>
-      <p class="hint">Макет формы, настоящий вход появится в ЛР11.</p>
+      <p class="hint">Войдите под своей учётной записью.</p>
 
-      <form @submit.prevent="showNotice('Это макет, логин и пароль не проверяются')">
+      <form @submit.prevent="submitLogin">
         <div class="field">
           <label for="login">Логин</label>
-          <input id="login" name="login" type="text" autocomplete="username">
+          <input id="login" v-model="username" name="login" type="text" autocomplete="username" required maxlength="256">
         </div>
 
         <div class="field">
           <label for="password">Пароль</label>
-          <input id="password" name="password" type="password" autocomplete="current-password">
+          <input id="password" v-model="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
         </div>
 
-        <button type="submit" class="primary">Войти</button>
-        <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+        <button type="submit" class="primary" :disabled="isSubmitting">{{ isSubmitting ? 'Входим…' : 'Войти' }}</button>
+        <p v-if="errorMessage" class="notice" role="alert">{{ errorMessage }}</p>
       </form>
     </section>
   </main>

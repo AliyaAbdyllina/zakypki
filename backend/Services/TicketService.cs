@@ -19,9 +19,6 @@ public sealed class TicketService(AppDbContext db) : ITicketService
         CreatedAt = item.CreatedAt,
     };
 
-    public Task<User?> GetActorAsync(int userId, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
-
     public async Task<IReadOnlyList<PurchaseRequestResponse>> GetAllAsync(User actor, CancellationToken cancellationToken)
     {
         var requests = db.PurchaseRequests.AsNoTracking();
@@ -36,14 +33,14 @@ public sealed class TicketService(AppDbContext db) : ITicketService
         var item = await ReadResponseAsync(id, cancellationToken);
         if (item is null) return TicketOperationResult<PurchaseRequestResponse>.NotFound("Заявка не найдена.");
         if (actor.Role == UserRoles.PurchasingSpecialist && item.AssigneeUserId != actor.Id)
-            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка не назначена текущему специалисту.");
+            return TicketOperationResult<PurchaseRequestResponse>.Forbidden("Заявка не назначена текущему специалисту.");
         return TicketOperationResult<PurchaseRequestResponse>.Success(item);
     }
 
     public async Task<TicketOperationResult<PurchaseRequestResponse>> CreateAsync(CreatePurchaseRequestRequest request, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role != UserRoles.SupplyEmployee)
-            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Текущая роль не может создавать заявки в ЛР8.");
+            return TicketOperationResult<PurchaseRequestResponse>.Forbidden("Текущая роль не может создавать заявки.");
 
         if (!await db.Materials.AnyAsync(material => material.Id == request.MaterialId, cancellationToken))
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Материал с таким materialId не найден.", "materialId");
@@ -75,7 +72,7 @@ public sealed class TicketService(AppDbContext db) : ITicketService
     public async Task<TicketOperationResult<PurchaseRequestResponse>> AssignAsync(int id, int assigneeUserId, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role is not (UserRoles.SupplyEmployee or UserRoles.SupplyManager))
-            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Текущая роль не может назначать исполнителя в ЛР8.");
+            return TicketOperationResult<PurchaseRequestResponse>.Forbidden("Текущая роль не может назначать исполнителя.");
         if (!await db.Users.AnyAsync(user => user.Id == assigneeUserId && user.Role == UserRoles.PurchasingSpecialist, cancellationToken))
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Исполнитель должен быть существующим специалистом по закупкам.", "assigneeUserId");
 
@@ -90,7 +87,7 @@ public sealed class TicketService(AppDbContext db) : ITicketService
     public async Task<TicketOperationResult<PurchaseRequestResponse>> ChangeStatusAsync(int id, string status, User actor, CancellationToken cancellationToken)
     {
         if (actor.Role != UserRoles.PurchasingSpecialist)
-            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Менять статус может только назначенный специалист по закупкам.");
+            return TicketOperationResult<PurchaseRequestResponse>.Forbidden("Менять статус может только назначенный специалист по закупкам.");
         if (!PurchaseRequestStatuses.All.Contains(status, StringComparer.Ordinal))
             return TicketOperationResult<PurchaseRequestResponse>.BadRequest("Недопустимый статус заявки.", "status");
 
@@ -99,7 +96,7 @@ public sealed class TicketService(AppDbContext db) : ITicketService
         if (item.AssigneeUserId is null)
             return TicketOperationResult<PurchaseRequestResponse>.Conflict("У заявки не назначен исполнитель.");
         if (item.AssigneeUserId != actor.Id)
-            return TicketOperationResult<PurchaseRequestResponse>.Conflict("Заявка назначена другому специалисту.");
+            return TicketOperationResult<PurchaseRequestResponse>.Forbidden("Заявка назначена другому специалисту.");
 
         var allowed = (item.Status, status) switch
         {
