@@ -37,6 +37,22 @@ npm.cmd ci --prefix frontend
 
 Конфигурация читается из user-secrets или переменных окружения. В проекте уже указан UserSecretsId; повторный init не нужен. Реальные пароли, JWT и строки подключения в Git не добавляются.
 
+[backend/appsettings.Development.json.example](backend/appsettings.Development.json.example) показывает структуру настроек backend: ConnectionStrings, Jwt, DemoUsers, Logging и AllowedHosts. В нём только публичные параметры локального стенда и плейсхолдеры `<POSTGRES_HOST>`, `<POSTGRES_USER>`, `<POSTGRES_PASSWORD>`, `<JWT_SIGNING_KEY>`, `<LOCAL_PASSWORD>`. Эти строки не являются рабочими учётными данными. Файл с расширением `.example` не загружается ASP.NET Core автоматически и не меняет действующее подключение.
+
+Используйте пример как справочник ключей; не записывайте реальные значения в него или в отслеживаемый `appsettings.Development.json`. Для локального запуска Development задавайте секреты через user-secrets по инструкциям ниже либо через окружение процесса. В стандартной конфигурации Development переменные окружения переопределяют user-secrets, а user-secrets — значения appsettings. Ключ подписи JWT должен содержать не менее 32 байт; локальный скрипт создаёт случайный ключ. Issuer `zakypki-api`, Audience `zakypki-web` и срок 30 минут уже заданы в appsettings.json.
+
+| Ключ конфигурации / user-secrets | Переменная окружения |
+|---|---|
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` |
+| `Jwt:SigningKey` | `Jwt__SigningKey` |
+| `Jwt:Issuer` | `Jwt__Issuer` |
+| `Jwt:Audience` | `Jwt__Audience` |
+| `Jwt:ExpirationMinutes` | `Jwt__ExpirationMinutes` |
+| `DemoUsers:supply.employee:Password` | `DemoUsers__supply.employee__Password` |
+| `DemoUsers:supply.manager:Password` | `DemoUsers__supply.manager__Password` |
+| `DemoUsers:purchasing.specialist.1:Password` | `DemoUsers__purchasing.specialist.1__Password` |
+| `DemoUsers:purchasing.specialist.2:Password` | `DemoUsers__purchasing.specialist.2__Password` |
+
 Настройте подключение к новой учебной базе `zakypki_lr10`. При другой учётной записи PostgreSQL замените Username:
 
 ```powershell

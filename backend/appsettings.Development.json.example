@@ -1,0 +1,38 @@
+{
+  "ConnectionStrings": {
+    "Default": "Host=<POSTGRES_HOST>;Port=5432;Database=zakypki_lr10;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
+  },
+  "Jwt": {
+    "Issuer": "zakypki-api",
+    "Audience": "zakypki-web",
+    "ExpirationMinutes": 30,
+    "SigningKey": "<JWT_SIGNING_KEY>"
+  },
+  "DemoUsers": {
+    "supply.employee": {
+      "Password": "<LOCAL_PASSWORD>"
+    },
+    "supply.manager": {
+      "Password": "<LOCAL_PASSWORD>"
+    },
+    "purchasing.specialist.1": {
+      "Password": "<LOCAL_PASSWORD>"
+    },
+    "purchasing.specialist.2": {
+      "Password": "<LOCAL_PASSWORD>"
+    }
+  },
+  "Logging": {
+    "EventLog": {
+      "LogLevel": {
+        "Default": "None"
+      }
+    },
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.EntityFrameworkCore.Database.Command": "Warning"
+    }
+  },
+  "AllowedHosts": "localhost;127.0.0.1"
+}
