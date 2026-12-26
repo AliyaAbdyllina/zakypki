@@ -50,7 +50,7 @@ localhost:5173  ───────► localhost:5000   ───────�
 | Сервер | Слой доступа к данным | читает и записывает строки PostgreSQL |
 | База данных | Таблицы заявок, материалов, пользователей | см. [`data-model.md`](data-model.md) |
 
-В ЛР11 выбран JWT Bearer. Vue обращается к относительным `/api` через Vite proxy (5173 → 5000) и передаёт `Authorization: Bearer`. Backend проверяет подпись и claims, затем права роли и принадлежность заявки. Cookie-аутентификация не используется. Строка подключения и ключ подписи находятся в локальном user-secrets; пароль в БД представлен хэшем PasswordHasher ASP.NET Core Identity.
+В ЛР11 выбран JWT Bearer. Начиная с ЛР12 Vue обращается напрямую с `http://localhost:5173` к `http://localhost:5000/api` и передаёт `Authorization: Bearer`. Сервер разрешает CORS только для `http://localhost:5173`; Vite proxy не используется. Рабочие настройки: `VITE_USE_MOCK=false`, `VITE_API_BASE_URL=http://localhost:5000`. Backend проверяет подпись и claims, затем права роли и принадлежность заявки. Cookie-аутентификация не используется. Строка подключения и ключ подписи находятся в локальных секретах или переменных окружения; пароль в БД представлен хэшем PasswordHasher ASP.NET Core Identity.
 
 ## 4. Пример прохождения запроса
 

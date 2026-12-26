@@ -17,7 +17,11 @@ def read_auth_secrets():
     secret_id = ET.parse(ROOT / "backend/backend.csproj").findtext(".//UserSecretsId")
     base = Path(os.environ["APPDATA"]) / "Microsoft/UserSecrets" if os.name == "nt" else Path.home() / ".microsoft/usersecrets"
     path = base / secret_id / "secrets.json"
-    return json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+    values = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+    for key in ["Jwt:SigningKey"] + [f"DemoUsers:{login}:Password" for login in LOGINS]:
+        if key.replace(":", "__") in os.environ:
+            values[key] = os.environ[key.replace(":", "__")]
+    return values
 
 
 def configure(generate=False):

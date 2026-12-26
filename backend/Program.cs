@@ -102,6 +102,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => policy
+    .WithOrigins("http://localhost:5173")
+    .WithMethods("GET", "POST", "PATCH")
+    .WithHeaders("Authorization", "Content-Type")
+    .WithExposedHeaders("Location")));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -130,6 +135,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -141,7 +147,7 @@ app.MapGet("/info", () => Results.Ok(new
 {
     name = "zakypki",
     environment = app.Environment.EnvironmentName,
-    lab = "ЛР11",
+    lab = "ЛР12",
 }));
 
 app.Run();

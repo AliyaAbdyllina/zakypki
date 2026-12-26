@@ -36,8 +36,8 @@ const statusLabels = {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in items" :key="item.id">
-          <td class="nowrap">{{ item.number }}</td>
+        <tr v-for="item in items" :key="item.id" :data-request-id="item.id">
+          <td class="nowrap">{{ item.number }}<small class="record-id">ID: {{ item.id }}</small></td>
           <td>{{ item.title }}</td>
           <td class="description">{{ item.description }}</td>
           <td>{{ item.materialName }}</td>
@@ -70,6 +70,7 @@ const statusLabels = {
 </template>
 
 <style scoped>
+.record-id { display: block; margin-top: 4px; color: #55606e; }
 .description { min-width: 220px; max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; }
 select, button { margin: 3px; padding: 6px; font: inherit; }
 .table-wrap {

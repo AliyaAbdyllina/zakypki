@@ -7,10 +7,9 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // https://vite.dev/config/
 export default defineConfig({
   server: {
-    host: '127.0.0.1',
+    host: 'localhost',
     port: 5173,
     strictPort: true,
-    proxy: { '/api': { target: 'http://localhost:5000', changeOrigin: true } },
   },
   plugins: [
     vue(),

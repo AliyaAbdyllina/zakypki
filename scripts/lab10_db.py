@@ -29,8 +29,10 @@ class Database:
                 value = value[1:-1].replace(quote * 2, quote)
             settings[match[1].strip().lower()] = value
         self.name = settings.get("database", "")
-        if self.name != "zakypki_lr10":
-            raise RuntimeError("Verification requires the separate zakypki_lr10 database")
+        if self.name != "zakypki_lr10" and not re.fullmatch(r"zakypki_lr12_test_[a-z0-9_]+", self.name):
+            raise RuntimeError("Use zakypki_lr10 or a separate zakypki_lr12_test_<suffix> database")
+        if len(self.name) > 63:
+            raise RuntimeError("PostgreSQL database name is too long")
         self._connection = connection
         self._password = settings.get("password", "")
         self.env = os.environ.copy()
@@ -56,10 +58,10 @@ class Database:
         return self.run(sql)[0]
 
     def ensure_database(self):
-        exists = self.run("SELECT count(*) FROM pg_database WHERE datname = 'zakypki_lr10';", database="postgres")[0]
+        exists = self.run(f"SELECT count(*) FROM pg_database WHERE datname = '{self.name}';", database="postgres")[0]
         if exists == "0":
-            self.run("CREATE DATABASE zakypki_lr10 TEMPLATE template0 ENCODING 'UTF8';", database="postgres")
-            print("Created new database zakypki_lr10; existing databases were preserved")
+            self.run(f'CREATE DATABASE "{self.name}" TEMPLATE template0 ENCODING \'UTF8\';', database="postgres")
+            print(f"Created new database {self.name}; existing databases were preserved")
         else:
             count = int(self.scalar("SELECT count(*) FROM pg_tables WHERE schemaname='public';"))
             history = self.scalar("SELECT to_regclass('public.\"__EFMigrationsHistory\"') IS NOT NULL;")
@@ -71,7 +73,7 @@ class Database:
         # Reuse the 99 LR9 checks without changing the historical SQL files.
         # Scope catalog counts to domain tables: EF also owns its history table.
         sql = (ROOT / "db/checks.sql").read_text(encoding="utf-8-sig")
-        sql = sql.replace("current_database() !~ '^zakypki_lr09_test_[a-z0-9_]+$'", "current_database() <> 'zakypki_lr10'")
+        sql = sql.replace("current_database() !~ '^zakypki_lr09_test_[a-z0-9_]+$'", f"current_database() <> '{self.name}'")
         sql = sql.replace("WHERE table_schema = 'public' AND constraint_type =",
                           "WHERE table_schema = 'public' AND table_name IN ('roles','statuses','users','materials','purchase_requests') AND constraint_type =")
         _, notices = self.run(sql)

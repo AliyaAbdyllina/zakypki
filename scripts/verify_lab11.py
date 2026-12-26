@@ -1,5 +1,6 @@
 """JWT, LR10 regression and actual Vue/XSS browser checks; no secret output."""
 import base64
+import argparse
 import hashlib
 import hmac
 import json
@@ -135,7 +136,7 @@ class JwtVerification(Verification):
         assert checked == 4
         self.results['identity_hashes_checked'] = checked
 
-    def browser_checks(self):
+    def browser_checks(self, capture_screenshot=True):
         sys.path.insert(0, str(ROOT / 'backend/obj/lab11-python'))
         from playwright.sync_api import sync_playwright
         api = Api()
@@ -150,7 +151,7 @@ class JwtVerification(Verification):
                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
             for _ in range(100):
                 try:
-                    self.opener.open('http://127.0.0.1:5173', timeout=1).close()
+                    self.opener.open('http://localhost:5173', timeout=1).close()
                     break
                 except urllib.error.URLError:
                     time.sleep(.1)
@@ -160,15 +161,15 @@ class JwtVerification(Verification):
                 page = browser.new_page(viewport={'width': 1700, 'height': 1000})
                 dialogs = []
                 page.on('dialog', lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
-                page.goto('http://127.0.0.1:5173/')
+                page.goto('http://localhost:5173/')
                 page.wait_for_url('**/login**')
                 def login_as(login):
                     page.get_by_label('Логин', exact=True).fill(login)
                     page.get_by_label('Пароль', exact=True).fill(self.private[f'DemoUsers:{login}:Password'])
-                    with page.expect_response(lambda response: response.url.endswith('/api/auth/login')) as response:
+                    with page.expect_response(lambda response: response.url.endswith('/api/auth/login') and response.request.method == 'POST') as response:
                         page.get_by_role('button', name='Войти', exact=True).click()
                     assert response.value.status == 200
-                    page.wait_for_url('http://127.0.0.1:5173/')
+                    page.wait_for_url('http://localhost:5173/')
                     page.locator('table').wait_for()
                 def logout():
                     page.get_by_role('button', name='Выйти', exact=True).click()
@@ -182,7 +183,7 @@ class JwtVerification(Verification):
                     page.get_by_role('button', name='Создать', exact=True).click()
                 assert response.value.status == 201
                 ui_record = response.value.json()
-                page.wait_for_url('http://127.0.0.1:5173/')
+                page.wait_for_url('http://localhost:5173/')
                 page.get_by_role('row').filter(has_text=ui_record['number']).wait_for()
                 assert self.db.scalar(f"SELECT count(*) FROM purchase_requests WHERE id={ui_record['id']};") == '1'
                 self.results['vue_created_record'] = ui_record
@@ -196,17 +197,18 @@ class JwtVerification(Verification):
                 row.scroll_into_view_if_needed()
                 screenshot = ROOT/'docs/reports/img/lab-11-xss.png'
                 screenshot.parent.mkdir(parents=True, exist_ok=True)
-                row.screenshot(path=str(screenshot))
+                if capture_screenshot:
+                    row.screenshot(path=str(screenshot))
                 assert not dialogs
                 row.get_by_label('Исполнитель '+xss['number'], exact=True).select_option('5')
-                with page.expect_response(lambda response: response.url.endswith(f"/{xss['id']}/assignee")) as response:
+                with page.expect_response(lambda response: response.url.endswith(f"/{xss['id']}/assignee") and response.request.method == 'PATCH') as response:
                     row.get_by_role('button', name='Назначить', exact=True).click()
                 assert response.value.status == 200 and response.value.json()['status'] == 'New'
                 logout()
                 login_as('purchasing.specialist.1')
                 row = page.get_by_role('row').filter(has_text=xss['number'])
                 row.get_by_role('button', name='В работу', exact=True).wait_for()
-                with page.expect_response(lambda response: response.url.endswith(f"/{xss['id']}/status")) as response:
+                with page.expect_response(lambda response: response.url.endswith(f"/{xss['id']}/status") and response.request.method == 'PATCH') as response:
                     row.get_by_role('button', name='В работу', exact=True).click()
                 assert response.value.status == 200 and response.value.json()['status'] == 'InProgress'
                 row.locator('.status-InProgress').wait_for()
@@ -218,7 +220,7 @@ class JwtVerification(Verification):
                 self.results['browser'] = {'login': True, 'create': True, 'manager_assignment': True,
                     'specialist_status': True, 'logout': True, 'invalid_token_redirect': True,
                     'role_controls': True, 'xss_text': '<script>alert(1)</script>', 'script_elements_in_description': 0,
-                    'dialogs': len(dialogs), 'screenshot': 'docs/reports/img/lab-11-xss.png'}
+                    'dialogs': len(dialogs), 'screenshot': 'docs/reports/img/lab-11-xss.png' if capture_screenshot else None}
                 browser.close()
                 browser = None
         finally:
@@ -231,13 +233,16 @@ class JwtVerification(Verification):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--no-screenshot', action='store_true', help='Preserve the historical LR11 screenshot during regression')
+    args = parser.parse_args()
     verification = JwtVerification()
     # LR10 runner prints only non-secret record/check results; retain its checks.
     import contextlib
     import io
     with contextlib.redirect_stdout(io.StringIO()):
         verification.run()
-    verification.browser_checks()
+    verification.browser_checks(not args.no_screenshot)
     path = ROOT/'backend/obj/lab11-results.json'
     path.write_text(json.dumps(verification.results, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({key: value for key, value in verification.results.items() if key != 'checks'}, ensure_ascii=False, indent=2))
