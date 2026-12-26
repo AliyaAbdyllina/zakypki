@@ -26,7 +26,8 @@ def safe_record(data):
 
 
 class EndToEnd:
-    def __init__(self, screenshots=True, label='main'):
+    def __init__(self, screenshots=True, label='main', lab=12):
+        self.lab = lab
         self.db = Database()
         self.private = read_auth_secrets()
         self.api = Api()
@@ -86,7 +87,7 @@ class EndToEnd:
             document.body.append(box);
         }''', {'title': title, 'evidence': evidence})
         try:
-            image = ROOT/'docs/reports/img'/filename
+            image = ROOT/'docs/reports/img'/filename.replace('lab-12-', f'lab-{self.lab}-')
             image.parent.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(image))
             self.result['screenshots'].append(str(image.relative_to(ROOT)).replace('\\', '/'))
@@ -140,7 +141,7 @@ class EndToEnd:
                         page.locator('table').wait_for()
                     login('supply.employee')
                     page.get_by_role('link', name='Создать заявку', exact=True).click()
-                    title = 'Сквозная проверка ЛР12 (' + self.result['label'] + ')'
+                    title = f'Сквозная проверка ЛР{self.lab} (' + self.result['label'] + ')'
                     page.get_by_label('Заголовок, 5–80 символов').fill(title)
                     page.get_by_label('Материал', exact=True).select_option('2')
                     page.get_by_label('Описание, 10–500 символов').fill('Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.')
@@ -225,7 +226,7 @@ class EndToEnd:
                 self.vite.terminate()
                 self.vite.wait(timeout=10)
             self.api.stop()
-        output = ROOT/'backend/obj/lab12-e2e-results.json'
+        output = ROOT/f'backend/obj/lab{self.lab}-e2e-results.json'
         output.write_text(json.dumps(self.result, ensure_ascii=False, indent=2), encoding='utf-8')
         return self.result
 

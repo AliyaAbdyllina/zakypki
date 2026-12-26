@@ -1,0 +1,1100 @@
+{
+  "label": "main",
+  "database": "zakypki_lr10",
+  "network": [
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/auth/login",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": false
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/users?role=PurchasingSpecialist",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/materials",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 201,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/users?role=PurchasingSpecialist",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "PATCH",
+      "url": "http://localhost:5000/api/purchase-requests/108/assignee",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/auth/login",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": false
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "PATCH",
+      "url": "http://localhost:5000/api/purchase-requests/108/status",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/purchase-requests/108",
+      "status": 200,
+      "allowed_origin": "http://localhost:5173",
+      "has_bearer": true
+    }
+  ],
+  "screenshots": [
+    "docs/reports/img/lab-13-created.png",
+    "docs/reports/img/lab-13-assigned.png",
+    "docs/reports/img/lab-13-access.png",
+    "docs/reports/img/lab-13-in-progress.png",
+    "docs/reports/img/lab-13-sql.png",
+    "docs/reports/img/lab-13-after-restart.png"
+  ],
+  "sql_by_phase": {
+    "created": {
+      "id": 108,
+      "number": "ЗК-104",
+      "title": "Сквозная проверка ЛР13 (main)",
+      "status": "New",
+      "assignee_user_id": null
+    },
+    "assigned": {
+      "id": 108,
+      "number": "ЗК-104",
+      "title": "Сквозная проверка ЛР13 (main)",
+      "status": "New",
+      "assignee_user_id": 5
+    },
+    "in-progress": {
+      "id": 108,
+      "number": "ЗК-104",
+      "title": "Сквозная проверка ЛР13 (main)",
+      "status": "InProgress",
+      "assignee_user_id": 5
+    }
+  },
+  "security": [
+    {
+      "check": "other specialist New -> InProgress",
+      "method": "PATCH",
+      "path": "/api/purchase-requests/108/status",
+      "http_status": 403,
+      "response": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+        "title": "Недостаточно прав",
+        "status": 403,
+        "detail": "Заявка назначена другому специалисту."
+      }
+    },
+    {
+      "check": "POST without JWT",
+      "method": "POST",
+      "path": "/api/purchase-requests",
+      "http_status": 401,
+      "response": {
+        "type": "about:blank",
+        "title": "Требуется вход",
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid title",
+      "method": "POST",
+      "path": "/api/purchase-requests",
+      "http_status": 400,
+      "response": {
+        "type": "about:blank",
+        "title": "Проверьте поля",
+        "status": 400,
+        "errors": {
+          "title": [
+            "Заголовок должен содержать от 5 до 80 символов после удаления пробелов по краям."
+          ]
+        }
+      }
+    },
+    {
+      "check": "missing request",
+      "method": "GET",
+      "path": "/api/purchase-requests/2147483647",
+      "http_status": 404,
+      "response": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+        "title": "Заявка не найдена",
+        "status": 404,
+        "detail": "Заявка не найдена."
+      }
+    },
+    {
+      "check": "InProgress -> New forbidden",
+      "method": "PATCH",
+      "path": "/api/purchase-requests/108/status",
+      "http_status": 409,
+      "response": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+        "title": "Операция недоступна в текущем состоянии",
+        "status": 409,
+        "detail": "Такой переход статуса запрещён."
+      }
+    }
+  ],
+  "first_api_pid": 31340,
+  "cors": [
+    {
+      "origin": "http://localhost:5173",
+      "status": 204,
+      "allowed_origin": "http://localhost:5173"
+    },
+    {
+      "origin": "http://127.0.0.1:5173",
+      "status": 204,
+      "allowed_origin": null
+    },
+    {
+      "origin": "http://localhost:5174",
+      "status": 204,
+      "allowed_origin": null
+    },
+    {
+      "origin": "https://example.invalid",
+      "status": 204,
+      "allowed_origin": null
+    }
+  ],
+  "browser_version": "161.0.8219.4",
+  "created": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+    "materialId": 2,
+    "status": "New",
+    "createdByUserId": 1,
+    "assigneeUserId": null,
+    "assigneeFullName": null,
+    "createdAt": "2026-12-26T07:19:38.39058+00:00"
+  },
+  "swagger": {
+    "ui_status": 200,
+    "openapi_status": 200,
+    "paths": [
+      "/api/auth/login",
+      "/api/materials",
+      "/api/purchase-requests",
+      "/api/purchase-requests/{id}",
+      "/api/purchase-requests/{id}/assignee",
+      "/api/purchase-requests/{id}/status",
+      "/api/users",
+      "/health",
+      "/info"
+    ],
+    "weatherforecast_present": false
+  },
+  "table_layout": {
+    "clientWidth": 1038,
+    "scrollWidth": 1131
+  },
+  "assigned": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+    "materialId": 2,
+    "status": "New",
+    "createdByUserId": 1,
+    "assigneeUserId": 5,
+    "assigneeFullName": "Специалист по закупкам 1",
+    "createdAt": "2026-12-26T07:19:38.39058+00:00"
+  },
+  "logout_old_token_status": 200,
+  "in_progress": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+    "materialId": 2,
+    "status": "InProgress",
+    "createdByUserId": 1,
+    "assigneeUserId": 5,
+    "assigneeFullName": "Специалист по закупкам 1",
+    "createdAt": "2026-12-26T07:19:38.39058+00:00"
+  },
+  "other_specialist": {
+    "actor_id": 6,
+    "request_id": 108,
+    "http_status": 403
+  },
+  "sql_before_restart": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "status": "InProgress",
+    "assignee_user_id": 5
+  },
+  "outage_ui": {
+    "message": "Не удалось загрузить заявки: Failed to fetch",
+    "retry_buttons": 0
+  },
+  "second_api_pid": 35224,
+  "after_restart": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+    "materialId": 2,
+    "status": "InProgress",
+    "createdByUserId": 1,
+    "assigneeUserId": 5,
+    "assigneeFullName": "Специалист по закупкам 1",
+    "createdAt": "2026-12-26T07:19:38.39058+00:00"
+  },
+  "sql_after_restart": {
+    "id": 108,
+    "number": "ЗК-104",
+    "title": "Сквозная проверка ЛР13 (main)",
+    "status": "InProgress",
+    "assignee_user_id": 5
+  },
+  "preflight_verified_separately": true,
+  "pass": true,
+  "automated_seconds": 15.95,
+  "human_rehearsal": false,
+  "checked_at_utc": "2026-12-26T07:19:45Z",
+  "base_commit": "7f09cbb342ec5dda54ae6768af7672bae2672fbc",
+  "clean_deployment": {
+    "database": "zakypki_lr12_test_20261226_714ce784",
+    "source_files": 115,
+    "initial_generated_directories_absent": true,
+    "independent_user_secrets_id": true,
+    "secret_configuration": "process environment only; no secrets file in copy",
+    "commands": [
+      {
+        "step": "Restore local dotnet tools",
+        "exit_code": 0,
+        "seconds": 0.22
+      },
+      {
+        "step": "Restore backend packages",
+        "exit_code": 0,
+        "seconds": 1.47
+      },
+      {
+        "step": "Install frontend from lockfile",
+        "exit_code": 0,
+        "seconds": 3.75
+      },
+      {
+        "step": "Configure auth from explicit environment",
+        "exit_code": 0,
+        "seconds": 0.12
+      },
+      {
+        "step": "Create new isolated database",
+        "exit_code": 0,
+        "seconds": 0.33
+      },
+      {
+        "step": "Build backend",
+        "exit_code": 0,
+        "seconds": 1.95
+      },
+      {
+        "step": "Apply EF migrations",
+        "exit_code": 0,
+        "seconds": 3.27
+      },
+      {
+        "step": "Verify initial LR9 constraints",
+        "exit_code": 0,
+        "seconds": 0.23
+      },
+      {
+        "step": "Initialize demo password hashes",
+        "exit_code": 0,
+        "seconds": 2.78
+      },
+      {
+        "step": "Check EF model",
+        "exit_code": 0,
+        "seconds": 2.61
+      },
+      {
+        "step": "Build frontend",
+        "exit_code": 0,
+        "seconds": 1.33
+      },
+      {
+        "step": "Install browser test library",
+        "exit_code": 0,
+        "seconds": 3.48
+      },
+      {
+        "step": "Real UI scenario and API restart in clean copy",
+        "exit_code": 0,
+        "seconds": 15.11
+      }
+    ],
+    "end_to_end": {
+      "label": "clean",
+      "database": "zakypki_lr12_test_20261226_714ce784",
+      "network": [
+        {
+          "method": "POST",
+          "url": "http://localhost:5000/api/auth/login",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": false
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/users?role=PurchasingSpecialist",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/materials",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "POST",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 201,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/users?role=PurchasingSpecialist",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "PATCH",
+          "url": "http://localhost:5000/api/purchase-requests/5/assignee",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "POST",
+          "url": "http://localhost:5000/api/auth/login",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": false
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "PATCH",
+          "url": "http://localhost:5000/api/purchase-requests/5/status",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        },
+        {
+          "method": "GET",
+          "url": "http://localhost:5000/api/purchase-requests/5",
+          "status": 200,
+          "allowed_origin": "http://localhost:5173",
+          "has_bearer": true
+        }
+      ],
+      "screenshots": [],
+      "sql_by_phase": {
+        "created": {
+          "id": 5,
+          "number": "ЗК-5",
+          "title": "Сквозная проверка ЛР13 (clean)",
+          "status": "New",
+          "assignee_user_id": null
+        },
+        "assigned": {
+          "id": 5,
+          "number": "ЗК-5",
+          "title": "Сквозная проверка ЛР13 (clean)",
+          "status": "New",
+          "assignee_user_id": 5
+        },
+        "in-progress": {
+          "id": 5,
+          "number": "ЗК-5",
+          "title": "Сквозная проверка ЛР13 (clean)",
+          "status": "InProgress",
+          "assignee_user_id": 5
+        }
+      },
+      "security": [
+        {
+          "check": "other specialist New -> InProgress",
+          "method": "PATCH",
+          "path": "/api/purchase-requests/5/status",
+          "http_status": 403,
+          "response": {
+            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+            "title": "Недостаточно прав",
+            "status": 403,
+            "detail": "Заявка назначена другому специалисту."
+          }
+        },
+        {
+          "check": "POST without JWT",
+          "method": "POST",
+          "path": "/api/purchase-requests",
+          "http_status": 401,
+          "response": {
+            "type": "about:blank",
+            "title": "Требуется вход",
+            "status": 401
+          }
+        },
+        {
+          "check": "invalid title",
+          "method": "POST",
+          "path": "/api/purchase-requests",
+          "http_status": 400,
+          "response": {
+            "type": "about:blank",
+            "title": "Проверьте поля",
+            "status": 400,
+            "errors": {
+              "title": [
+                "Заголовок должен содержать от 5 до 80 символов после удаления пробелов по краям."
+              ]
+            }
+          }
+        },
+        {
+          "check": "missing request",
+          "method": "GET",
+          "path": "/api/purchase-requests/2147483647",
+          "http_status": 404,
+          "response": {
+            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+            "title": "Заявка не найдена",
+            "status": 404,
+            "detail": "Заявка не найдена."
+          }
+        },
+        {
+          "check": "InProgress -> New forbidden",
+          "method": "PATCH",
+          "path": "/api/purchase-requests/5/status",
+          "http_status": 409,
+          "response": {
+            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+            "title": "Операция недоступна в текущем состоянии",
+            "status": 409,
+            "detail": "Такой переход статуса запрещён."
+          }
+        }
+      ],
+      "first_api_pid": 33804,
+      "cors": [
+        {
+          "origin": "http://localhost:5173",
+          "status": 204,
+          "allowed_origin": "http://localhost:5173"
+        },
+        {
+          "origin": "http://127.0.0.1:5173",
+          "status": 204,
+          "allowed_origin": null
+        },
+        {
+          "origin": "http://localhost:5174",
+          "status": 204,
+          "allowed_origin": null
+        },
+        {
+          "origin": "https://example.invalid",
+          "status": 204,
+          "allowed_origin": null
+        }
+      ],
+      "browser_version": "161.0.8219.4",
+      "created": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+        "materialId": 2,
+        "status": "New",
+        "createdByUserId": 1,
+        "assigneeUserId": null,
+        "assigneeFullName": null,
+        "createdAt": "2026-12-26T07:30:27.702382+00:00"
+      },
+      "swagger": {
+        "ui_status": 200,
+        "openapi_status": 200,
+        "paths": [
+          "/api/auth/login",
+          "/api/materials",
+          "/api/purchase-requests",
+          "/api/purchase-requests/{id}",
+          "/api/purchase-requests/{id}/assignee",
+          "/api/purchase-requests/{id}/status",
+          "/api/users",
+          "/health",
+          "/info"
+        ],
+        "weatherforecast_present": false
+      },
+      "table_layout": {
+        "clientWidth": 1038,
+        "scrollWidth": 1131
+      },
+      "assigned": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+        "materialId": 2,
+        "status": "New",
+        "createdByUserId": 1,
+        "assigneeUserId": 5,
+        "assigneeFullName": "Специалист по закупкам 1",
+        "createdAt": "2026-12-26T07:30:27.702382+00:00"
+      },
+      "logout_old_token_status": 200,
+      "in_progress": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+        "materialId": 2,
+        "status": "InProgress",
+        "createdByUserId": 1,
+        "assigneeUserId": 5,
+        "assigneeFullName": "Специалист по закупкам 1",
+        "createdAt": "2026-12-26T07:30:27.702382+00:00"
+      },
+      "other_specialist": {
+        "actor_id": 6,
+        "request_id": 5,
+        "http_status": 403
+      },
+      "sql_before_restart": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "status": "InProgress",
+        "assignee_user_id": 5
+      },
+      "outage_ui": {
+        "message": "Не удалось загрузить заявки: Failed to fetch",
+        "retry_buttons": 0
+      },
+      "second_api_pid": 36892,
+      "after_restart": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "description": "Заявка создана в Vue, назначена сотрудником и передана в работу специалисту.",
+        "materialId": 2,
+        "status": "InProgress",
+        "createdByUserId": 1,
+        "assigneeUserId": 5,
+        "assigneeFullName": "Специалист по закупкам 1",
+        "createdAt": "2026-12-26T07:30:27.702382+00:00"
+      },
+      "sql_after_restart": {
+        "id": 5,
+        "number": "ЗК-5",
+        "title": "Сквозная проверка ЛР13 (clean)",
+        "status": "InProgress",
+        "assignee_user_id": 5
+      },
+      "preflight_verified_separately": true,
+      "pass": true,
+      "automated_seconds": 14.91,
+      "human_rehearsal": false,
+      "checked_at_utc": "2026-12-26T07:30:34Z"
+    },
+    "pass": true,
+    "copy_name": "zakypki-lr13-clean-jdea1xq8",
+    "command_seconds_total": 36.65
+  },
+  "regression": {
+    "http_checks": 82,
+    "postman_scenarios": 24,
+    "identity_hashes_checked": 4,
+    "parallel_creates": 20,
+    "number_collision_status": 409,
+    "safe_database_error_status": 500,
+    "browser": {
+      "login": true,
+      "create": true,
+      "manager_assignment": true,
+      "specialist_status": true,
+      "logout": true,
+      "invalid_token_redirect": true,
+      "role_controls": true,
+      "xss_text": "<script>alert(1)</script>",
+      "script_elements_in_description": 0,
+      "dialogs": 0,
+      "screenshot": null
+    },
+    "checks": [
+      {
+        "check": "OpenAPI",
+        "status": 200
+      },
+      {
+        "check": "removed template",
+        "status": 404
+      },
+      {
+        "check": "Swagger",
+        "status": 200
+      },
+      {
+        "check": "health",
+        "status": 200
+      },
+      {
+        "check": "info",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 01",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 02",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 03",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 04",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 05",
+        "status": 201
+      },
+      {
+        "check": "JWT collection 06",
+        "status": 400
+      },
+      {
+        "check": "JWT collection 07",
+        "status": 400
+      },
+      {
+        "check": "JWT collection 08",
+        "status": 400
+      },
+      {
+        "check": "JWT collection 09",
+        "status": 400
+      },
+      {
+        "check": "JWT collection 10",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 11",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 12",
+        "status": 404
+      },
+      {
+        "check": "JWT collection 13",
+        "status": 400
+      },
+      {
+        "check": "JWT collection 14",
+        "status": 409
+      },
+      {
+        "check": "JWT collection 15",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 16",
+        "status": 403
+      },
+      {
+        "check": "JWT collection 17",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 18",
+        "status": 200
+      },
+      {
+        "check": "JWT collection 19",
+        "status": 409
+      },
+      {
+        "check": "JWT collection 20",
+        "status": 401
+      },
+      {
+        "check": "JWT collection 21",
+        "status": 401
+      },
+      {
+        "check": "JWT collection 22",
+        "status": 401
+      },
+      {
+        "check": "JWT collection 23",
+        "status": 403
+      },
+      {
+        "check": "JWT collection 24",
+        "status": 401
+      },
+      {
+        "check": "expired JWT",
+        "status": 401
+      },
+      {
+        "check": "wrong issuer",
+        "status": 401
+      },
+      {
+        "check": "wrong audience",
+        "status": 401
+      },
+      {
+        "check": "role differs from database",
+        "status": 401
+      },
+      {
+        "check": "unknown login",
+        "status": 401
+      },
+      {
+        "check": "materials for signed-in user",
+        "status": 200
+      },
+      {
+        "check": "materials guest denied",
+        "status": 401
+      },
+      {
+        "check": "specialists manager",
+        "status": 200
+      },
+      {
+        "check": "specialists specialist denied",
+        "status": 403
+      },
+      {
+        "check": "invalid role filter",
+        "status": 400
+      },
+      {
+        "check": "manager cannot create",
+        "status": 403
+      },
+      {
+        "check": "XSS description stored",
+        "status": 201
+      },
+      {
+        "check": "specialist cannot self-assign",
+        "status": 403
+      },
+      {
+        "check": "employee cannot change status",
+        "status": 403
+      },
+      {
+        "check": "missing actor",
+        "status": 401
+      },
+      {
+        "check": "unknown actor",
+        "status": 401
+      },
+      {
+        "check": "long title",
+        "status": 400
+      },
+      {
+        "check": "fraction material",
+        "status": 400
+      },
+      {
+        "check": "zero material",
+        "status": 400
+      },
+      {
+        "check": "long description",
+        "status": 400
+      },
+      {
+        "check": "specialist cannot create",
+        "status": 403
+      },
+      {
+        "check": "Рестарт-тест ЛР10: закупка материала",
+        "status": 201
+      },
+      {
+        "check": "assign restart request",
+        "status": 200
+      },
+      {
+        "check": "start restart request",
+        "status": 200
+      },
+      {
+        "check": "Параллельная заявка ЛР10 07",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 08",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 09",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 10",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 11",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 12",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 02",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 03",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 13",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 04",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 14",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 05",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 00",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 06",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 16",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 18",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 15",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 19",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 17",
+        "status": 201
+      },
+      {
+        "check": "Параллельная заявка ЛР10 01",
+        "status": 201
+      },
+      {
+        "check": "duplicate number becomes 409",
+        "status": 409
+      },
+      {
+        "check": "same request after full restart",
+        "status": 200
+      },
+      {
+        "check": "Заявка после перезапуска ЛР10",
+        "status": 201
+      },
+      {
+        "check": "specialist list",
+        "status": 200
+      },
+      {
+        "check": "wrong specialist cannot read",
+        "status": 403
+      },
+      {
+        "check": "assignment after New forbidden",
+        "status": 409
+      },
+      {
+        "check": "unknown status",
+        "status": 400
+      },
+      {
+        "check": "malformed JSON",
+        "status": 400
+      },
+      {
+        "check": "safe 500 for unavailable database",
+        "status": 500
+      }
+    ]
+  },
+  "list_measurement": {
+    "rows": 129,
+    "reload_to_all_rows_seconds": [
+      0.172,
+      0.109,
+      0.125
+    ],
+    "limit_seconds": 2,
+    "warm_local_browser": true,
+    "new_records_inserted": 0,
+    "pass": true
+  },
+  "builds": {
+    "backend_errors": 0,
+    "backend_warnings": 0,
+    "frontend_modules": 42,
+    "oxlint_exit": 0,
+    "eslint_exit": 0,
+    "pending_model_changes": false
+  }
+}
